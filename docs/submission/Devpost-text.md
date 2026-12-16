@@ -1,6 +1,6 @@
 # Owed: text to paste into the Devpost form
 
-Everything marked {{LIKE_THIS}}, [TBD: ...] or [VERIFY AFTER DEPLOY] needs a live address, a recording or a check on the live sites before you paste it. The full list is at the end of this file.
+Everything marked {{LIKE_THIS}} or [TBD: ...] needs a recording, a decision or a test before you paste it. The full list is at the end of this file.
 
 ## Project name
 

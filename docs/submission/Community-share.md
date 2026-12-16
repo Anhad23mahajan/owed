@@ -46,7 +46,7 @@ The effort is medium.
 
 ## 4. A starter for a "records desk" site
 
-The two bank sites share the same code. `site-actions.js`, `agent.js`, `bank-ui.js`, `site.js` and the two bridge scripts and pages are identical in `bank-one/` and `bank-two/`. Only `records.js`, the page text, the agent network and the small manifests differ. A records desk keeps a few fictional records that resolve from the same India calendar day as the page. It exposes one read action per record type that reads a private reference and writes a private record, and it returns only a short receipt to the model. Its bridge shares those actions with one named caller and no one else.
+The two bank sites share the same code. `site-actions.js`, `agent.js`, `bank-ui.js`, `site.js` and the two bridge scripts and pages are identical in `bank-one/` and `bank-two/`. They differ in their records, page text, pictures, agent network files, settings files and tests. A records desk keeps a few fictional records that resolve from the same India calendar day as the page. It exposes one read action per record type that reads a private reference and writes a private record, and it returns only a short receipt to the model. Its bridge shares those actions with one named caller and no one else.
 
 It is a worked example of a site that holds data and shares one record with one named partner, after a consent card.
 
