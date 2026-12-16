@@ -2,9 +2,9 @@
 
 Seven pictures: six on a desktop at 1280 by 720 pixels and one on a phone at 390 by 844 pixels. Upload them in the order below.
 
-Take them on the live addresses once the sites are deployed, so the pictures match what judges will see. The three addresses are {{DESK_URL}}, {{BANK_ONE_URL}} and {{BANK_TWO_URL}}. The planned names are https://owed-desk.pages.dev, https://owed-bank-one.pages.dev and https://owed-bank-two.pages.dev [TBD]. For a dry run before deployment, the local addresses are http://127.0.0.1:8080/ for the desk, http://localhost:8081/ for Demo Bank One and http://[::1]:8083/ for Demo Bank Two. On the local addresses the permission cards show the local bank address, so take the final pictures again on the live sites.
+Ready-made pictures, taken from the live sites on 16 December 2026, are in the folder `screenshots\devpost`. To retake them, use the steps below on the live addresses: https://owed-desk.pages.dev, https://owed-bank-one.pages.dev and https://owed-bank-two.pages.dev.
 
-The ten pictures already in the screenshots folder of the project were made by the browser test on the local addresses, and they show an earlier date. Use them only as a guide to what each screen should look like.
+The other pictures in the `screenshots` folder were made by the browser test on local addresses. Use the ones in `screenshots\devpost` for Devpost.
 
 ## How to take every picture
 
@@ -27,7 +27,7 @@ The ten pictures already in the screenshots folder of the project were made by t
 
 ## 1. 01-owed-total-50400.png
 
-Open {{DESK_URL}}/ in a fresh tab and follow these steps.
+Open https://owed-desk.pages.dev/ in a fresh tab and follow these steps.
 
 1. Click "Load sample case".
 2. On the card "Allow Demo Bank One?", click "Allow once".
@@ -42,7 +42,7 @@ The caption reads as follows.
 
 ## 2. 02-permission-card-bank-one.png
 
-Open {{DESK_URL}}/ in a fresh tab and follow these steps.
+Open https://owed-desk.pages.dev/ in a fresh tab and follow these steps.
 
 1. Click "Load sample case".
 2. When the card "Allow Demo Bank One?" is on screen, capture it. Do not click "Allow once" or "Decline" yet. The card shows the bank's own web address and the reference "PAY-1001".
@@ -53,7 +53,7 @@ The caption reads as follows.
 
 ## 3. 03-breakdown-property-documents.png
 
-Open {{DESK_URL}}/ and do the steps of picture 1 first. Then follow these steps with the device size set to 1600 by 900.
+Open https://owed-desk.pages.dev/ and do the steps of picture 1 first. Then follow these steps with the device size set to 1600 by 900.
 
 1. Click "View breakdown" on the "Property documents" card.
 2. Check that the whole box is in view. You should see "Estimated outstanding ₹50,000", the line "Responsibility: Bank (sample assumption)", the heading "Next step" and the link "View RBI rule".
@@ -66,7 +66,7 @@ The caption reads as follows.
 
 ## 4. 04-all-four-cases.png
 
-Open {{DESK_URL}}/ in a fresh tab, set the device size to 1920 by 1080 and follow these steps.
+Open https://owed-desk.pages.dev/ in a fresh tab, set the device size to 1920 by 1080 and follow these steps.
 
 1. Click "Change scenario".
 2. In the "Scenario" menu, choose "All four cases".
@@ -84,7 +84,7 @@ The caption reads as follows.
 
 ## 5. 05-demo-bank-one-statement.png
 
-Open {{BANK_ONE_URL}}/ on its own in a fresh tab. It is a separate website, not a page of the desk. Then follow these steps.
+Open https://owed-bank-one.pages.dev/ on its own in a fresh tab. It is a separate website, not a page of the desk. Then follow these steps.
 
 1. Scroll down about 170 pixels, until the two record cards, "UPI payment" and "Credit card closure", and the "Bank agent" box are all in view.
 2. Click "Run bank agent".
@@ -97,7 +97,7 @@ The caption reads as follows.
 
 ## 6. 06-agent-settings-empty-key.png
 
-Open {{DESK_URL}}/ in a fresh tab and follow these steps.
+Open https://owed-desk.pages.dev/ in a fresh tab and follow these steps.
 
 1. Click the gear icon at the top right of the desk (hover text "Agent settings").
 2. Leave the "API key" field empty. It shows the grey words "Session only".
@@ -111,7 +111,7 @@ The caption reads as follows.
 
 ## 7. 07-phone-390x844.png
 
-Open {{DESK_URL}}/ on a real phone, or in desktop Chrome with the device toolbar set to 390 by 844. Then follow these steps.
+Open https://owed-desk.pages.dev/ on a real phone, or in desktop Chrome with the device toolbar set to 390 by 844. Then follow these steps.
 
 1. Reload the page.
 2. Click "Load sample case", then click "Allow once" on each of the two cards.

@@ -47,6 +47,10 @@ Run on this laptop on 16 December 2026 (Windows 11, Node 24, Chrome 159), with `
 
 The only warning is `S2 site.https`, which is expected because the test pages are served over http on this computer. The deployed pages will use https. The check skipped its one real model request because no key was set.
 
+## Live result
+
+On 16 December 2026 the three live sites (https://owed-desk.pages.dev, https://owed-bank-one.pages.dev, https://owed-bank-two.pages.dev) all passed the organisers' newest check (branch commit d5cd344), with no warnings. The one real model request was skipped because no key was set.
+
 ## How to run it again
 
 The check needs Node 22 or newer and Chrome. It is not on the main branch yet, so export the branch next to this project once:
@@ -85,6 +89,5 @@ We also tried the other setup, where the manifests point to a funded Worker that
 
 ## What has not been checked yet
 
-- The https addresses. Cloudflare Pages may change how `bridge/action-bridge.html` and the `.well-known` files are served.
 - The one real model request with a real key.
 - The final version of the organisers' script. It was still changing on 16 December. Run it again just before submitting.

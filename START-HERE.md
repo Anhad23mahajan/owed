@@ -40,7 +40,7 @@ Stage One of the challenge is pass or fail. To run the organisers' conformance c
 
 [Testing report](docs/Testing-Report.md) · [Run locally](docs/Local-Setup.md) · [Architecture and fields](docs/Architecture.md) · [Build plan](docs/Build-Plan.pdf) · [Test cases](docs/Test-cases.csv)
 
-The integrated version was verified locally. The three Cloudflare deployments still require account access. A run with a real model key is unverified. No secrets are bundled.
+The three sites are live at https://owed-desk.pages.dev, https://owed-bank-one.pages.dev and https://owed-bank-two.pages.dev, and passed the organisers' Stage 1 check there on 16 December 2026. A run with a real model key is unverified. No secrets are bundled.
 
 The submission text, video script and screenshot list are in [docs/submission](docs/submission/Devpost-text.md).
 

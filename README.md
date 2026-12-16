@@ -10,6 +10,8 @@ Three small websites work together in your browser:
 
 Each bank has its own agent. After you allow it, the desk's agent asks that bank's agent for one record. The record comes back as private context that never goes into an AI model's prompt. Plain JavaScript (`owed/rules.js`) does the sums using the RBI rules, and the page shows the rule, the deadline and your next step.
 
+**Live:** https://owed-desk.pages.dev (the two banks: https://owed-bank-one.pages.dev and https://owed-bank-two.pages.dev).
+
 By default the agents follow a scripted model inside the browser, so the demo is free and needs no key. To run the same agents on a real model, open **Agent settings** and paste a key for an OpenAI-compatible provider. The key stays in that browser tab.
 
 ## Try it on your computer

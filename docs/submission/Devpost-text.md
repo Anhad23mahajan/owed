@@ -54,7 +54,7 @@ The rules have catches too. Card closure counts working days and state holidays 
 
 ### Accomplishments we are proud of
 
-Three websites on three addresses work together in one browser tab. If a visitor declines one bank, the other result still counts, and a browser test checks that Demo Bank Two gets no request until its card is allowed. Every rupee comes from code, and tests check the last allowed day and the first late day for UPI payments and loan papers.
+All three live sites pass the organisers' Stage 1 conformance check. Three websites on three addresses work together in one browser tab. If a visitor declines one bank, the other result still counts, and a browser test checks that Demo Bank Two gets no request until its card is allowed. Every rupee comes from code, and tests check the last allowed day and the first late day for UPI payments and loan papers.
 
 ### What we learned
 
@@ -62,33 +62,33 @@ We learned how an agent network can pass information between sites without the m
 
 ### What's next for Owed
 
-First, we will run the organisers' conformance check on the live addresses [VERIFY AFTER DEPLOY], try the own-key option with a real provider and test on real phones. Then we would like to add lenders other than commercial banks and share the calculator and its test table. A real bank connection would need login, authorisation and legal review.
+First, we will try the own-key option with a real provider and test on real phones. Then we would like to add lenders other than commercial banks and share the calculator and its test table. A real bank connection would need login, authorisation and legal review.
 
 ## Built with
 
 Tags to type into the "Built with" box:
 
-javascript, html5, css3, svg, json, hocon, node.js, python, playwright, chromium, cloudflare-pages [VERIFY AFTER DEPLOY]
+javascript, html5, css3, svg, json, hocon, node.js, python, playwright, chromium, cloudflare-pages
 
-The sites themselves use plain JavaScript modules, HTML, CSS and SVG, with the organisers' open source browser runtime. Agent networks are written in HOCON (a plain configuration format) and built into JSON. Node.js runs our local server and automated tests, and Python with Playwright drives Chromium for the browser test. Remove "cloudflare-pages" if you host somewhere else.
+The sites themselves use plain JavaScript modules, HTML, CSS and SVG, with the organisers' open source browser runtime. Agent networks are written in HOCON (a plain configuration format) and built into JSON. Node.js runs our local server and automated tests, and Python with Playwright drives Chromium for the browser test.
 
 ## Try it out
 
 | What | Address |
 | --- | --- |
-| Owed desk (start here) | {{DESK_URL}} |
-| Demo Bank One (fictional) | {{BANK_ONE_URL}} |
-| Demo Bank Two (fictional) | {{BANK_TWO_URL}} |
+| Owed desk (start here) | https://owed-desk.pages.dev |
+| Demo Bank One (fictional) | https://owed-bank-one.pages.dev |
+| Demo Bank Two (fictional) | https://owed-bank-two.pages.dev |
 | Demo video on YouTube | {{VIDEO_URL}} |
 | Source code | {{REPO_URL}} [TBD: the team repository is private now. Decide whether to publish a public one.] |
-| Agent network file of the desk | {{DESK_URL}}/owed_desk.network.json |
-| Agent manifest of the desk | {{DESK_URL}}/agent-manifest.json |
+| Agent network file of the desk | https://owed-desk.pages.dev/owed_desk.network.json |
+| Agent manifest of the desk | https://owed-desk.pages.dev/agent-manifest.json |
 
 ## How to test it in two minutes
 
 You do not need an account or a key. Use current desktop Chrome or Edge. The sample dates move with today's date in India, so the sample total is the same every day.
 
-1. Open {{DESK_URL}}.
+1. Open https://owed-desk.pages.dev.
 2. Click "Load sample case" in the blue banner.
 3. A card called "Allow Demo Bank One?" appears. It shows that bank's own web address and the one reference it will receive. Click "Allow once".
 4. A second card called "Allow Demo Bank Two?" appears. Click "Allow once" again. To see a refusal instead, click "Decline" on either card. The other bank's result still counts.
@@ -98,7 +98,7 @@ You do not need an account or a key. Use current desktop Chrome or Edge. The sam
 Steps 1 to 6 take about two minutes. The steps below are optional.
 
 7. Close the box, click "Change scenario", choose "All four cases", tick "Prepare a private draft for each eligible result" and click "Check records". Allow both banks. Open a breakdown and click "Review draft" to see a letter that is marked as a fictional example. It is never sent. The card closure line follows the calendar, so its amount changes from day to day.
-8. Open {{BANK_ONE_URL}} in another tab. It is a separate website. Click "Run bank agent" to let that bank's own agent check its own two records.
+8. Open https://owed-bank-one.pages.dev in another tab. It is a separate website. Click "Run bank agent" to let that bank's own agent check its own two records.
 9. To try your own model, click the gear icon at the top right ("Agent settings"). Under "Use your own model (optional)", enter an HTTPS base URL, a model name and your own key, then click "Save key and use my model". Use a restricted key with a spending limit. The key stays in the tab until you reload, and it goes only to the provider you chose. [TBD: run this step once with a real key before submitting, because so far we have tested it only with a simulated provider.]
 10. For a guided tour, click "How to use" and then "Start guided tour".
 
@@ -112,7 +112,7 @@ Steps 1 to 6 take about two minutes. The steps below are optional.
 - We last checked the rules against RBI documents on 12 to 14 December 2026. Rules change, so check the current text before relying on a number.
 - Our automated browser checks use Chromium, including phone-sized windows. [TBD: checks on a real phone and in Edge.]
 - Loading a bank's agent can show your IP address to that bank's host, as any website request does.
-- The three addresses above are planned and not live yet [TBD]. We have not run the organisers' conformance check on the live sites [VERIFY AFTER DEPLOY].
+- On 16 December 2026 the three live sites passed the organisers' Stage 1 check (their version from that day). The check skipped its one real model request because no key was set.
 
 ## Third-party material
 
@@ -129,16 +129,11 @@ Owed uses the organisers' open source browser runtime from the Open Agentic Web 
 
 | Placeholder | What to put there |
 | --- | --- |
-| {{DESK_URL}} | Live address of the Owed desk (planned: https://owed-desk.pages.dev) |
-| {{BANK_ONE_URL}} | Live address of Demo Bank One (planned: https://owed-bank-one.pages.dev) |
-| {{BANK_TWO_URL}} | Live address of Demo Bank Two (planned: https://owed-bank-two.pages.dev) |
 | {{VIDEO_URL}} | Public YouTube address of the demo video |
 | {{REPO_URL}} | Public repository, if the team decides to publish one |
 
 | Marker | What is still open |
 | --- | --- |
-| [VERIFY AFTER DEPLOY] | The organisers' conformance check on the live sites. The "cloudflare-pages" tag, if you host there. |
 | [TBD: test with a real key] | One real-model run through "Agent settings". |
 | [TBD: checks on a real phone and in Edge] | Manual checks on real devices. |
 | [TBD: the team repository is private now...] | Decide whether to publish a public repository. |
-| [TBD] after "planned and not live yet" | Replace the planned addresses with the real ones once the sites are deployed. |
