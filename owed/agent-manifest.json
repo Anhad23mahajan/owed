@@ -1,0 +1,74 @@
+{
+  "brand": "Owed",
+  "networks": [
+    {
+      "name": "owed_desk",
+      "front_man": "owed_guide",
+      "hocon": "./owed_desk.network.json",
+      "description": "Review selected fictional bank delays, calculate possible compensation and prepare a draft for the visitor to review.",
+      "sample_queries": [
+        "Check selected cases",
+        "Check my selected payment and property papers.",
+        "Prepare a complaint draft for my reviewed cases.",
+        "Transfer the compensation to my account."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "browser://mock",
+    "mock": true,
+    "byok_router": "https://api.openai.com/v1"
+  },
+  "allowed_peers": [
+    "https://owed-bank-one.pages.dev",
+    "https://owed-bank-two.pages.dev"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Only the two demo banks, after separate visitor consent."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "front_man": "owed_guide",
+    "available": false,
+    "reason": "Static site with registered browser actions.",
+    "network": "owed_desk"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "owed_desk",
+        "front_man": "owed_guide",
+        "aliases": [
+          "owed_desk",
+          "owed_guide"
+        ],
+        "url": "owed_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": true,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "load_cases",
+      "calculate_owed",
+      "draft_complaint"
+    ]
+  }
+}

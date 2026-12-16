@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Estimate bank delay compensation for UPI failures, card closure, credit reports and late loan documents in India. Explore demo records or use your dates.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https:; frame-src https:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Owed · Bank delay compensation</title>
+<link rel="icon" href="./logo.svg"><link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./tour.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="shell bar">
+<a class="brand" href="#overview"><img src="logo.svg" width="37" height="37" alt="">Owed</a>
+<nav aria-label="Main"><a href="#overview">Overview</a><a href="#rules">RBI rules</a><a href="#activity">Activity</a></nav>
+<div class="actions"><button id="guide-button" popovertarget="guide-menu" class="plain help"><i data-icon="help"></i><span>How to use</span></button><b></b><button class="plain" data-go="settings" aria-label="Agent settings" title="Agent settings"><i data-icon="settings"></i></button></div>
+</div></header>
+<section popover="auto" id="guide-menu" aria-label="How to use Owed">
+  <button class="guide-start" data-tour-start="demo"><i data-icon="play"></i><span><strong>Start guided tour</strong><small>Explore Owed step by step</small></span></button>
+  <p class="guide-label">Jump to a topic</p>
+  <button data-tour-start="check"><i data-icon="bank"></i>Check demo records</button>
+  <button data-tour-start="personal"><i data-icon="user"></i>Use my own dates</button>
+  <button data-tour-start="rules"><i data-icon="book"></i>Rules and activity</button>
+  <div class="guide-links"><button data-go="help"><i data-icon="info"></i>How it works</button>
+  <button data-go="privacy"><i data-icon="shield"></i>Privacy &amp; data</button></div>
+  <p id="guide-wait" hidden>Finish the current bank check to start a tour.</p>
+</section>
+<main class="shell" id="main" tabindex="-1"><noscript>Enable JavaScript to run this browser-based checker.</noscript></main>
+<footer class="shell"><span><i data-icon="shield"></i>Estimates based on RBI rules. For guidance only.</span><button class="link" data-go="privacy">Privacy &amp; data</button></footer>
+<dialog id="dialog" aria-labelledby="dialog-title"><div id="inside"></div></dialog>
+<dialog id="tour" aria-labelledby="tour-title" aria-describedby="tour-copy">
+  <div class="tour-ring" aria-hidden="true"></div>
+  <div class="tour-bubble">
+    <div class="tour-panel">
+      <div class="tour-info" aria-live="polite" aria-atomic="true">
+        <div class="tour-top"><span id="tour-step"></span><span class="tour-track" aria-hidden="true"><span></span></span></div>
+        <h2 id="tour-title"></h2>
+        <p id="tour-copy"></p>
+      </div>
+      <button class="close" aria-label="Close tour" data-tour="close"><i data-icon="close"></i></button>
+      <div class="tour-controls">
+        <button data-tour="skip">Skip tour</button>
+        <button data-tour="back" class="btn">Back</button>
+        <button data-tour="next" class="btn primary" autofocus>Next</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+<div role="status" id="toast" hidden></div>
+</body></html>

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https:; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="description" content="Explore the fictional case records Demo Bank One shares with Owed.">
+  <title>Account statement · Demo Bank One</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./bank.css">
+  <script type="module" src="./bank-ui.js"></script>
+</head>
+<body class="bank-one">
+  <header>
+    <div class="wrap bar">
+      <div class="brand">
+        <img src="./mark.svg" width="37" height="37" alt="">
+        Demo Bank One
+      </div>
+      <span class="fictional">Fictional bank</span>
+      <a class="owed" href="https://owed-desk.pages.dev/">Open Owed
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>
+      </a>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="statement">
+      <p class="kicker">Demo account</p>
+      <h1 id="statement">Account statement</h1>
+      <div class="byline"><strong id="customer"></strong><span>As of <time></time> IST</span></div>
+    </section>
+    <div class="toolbar">
+      <h2 id="cases">Case records</h2>
+      <label for="sample">Sample payment</label>
+      <select id="sample"></select>
+    </div>
+    <noscript>Enable JavaScript to show this fictional statement with current dates.</noscript>
+    <section class="records" aria-labelledby="cases" aria-live="polite">
+      <article aria-labelledby="title-0">
+        <div class="heading">
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5h14v19L15.5 19 12 21.5 8.5 19 5 21.5ZM9 7h6m-6 4h6m-6 4h2"/></svg></span>
+          <h3 id="title-0"></h3>
+          <span class="badge"></span>
+        </div>
+        <div class="ref-row">
+          <span>Reference</span>
+          <button type="button" class="copy">
+            <code></code>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="8.5" y="8.5" width="12" height="12" rx="2"/>
+              <path d="M15.5 5V3.5h-12v12H5"/>
+            </svg>
+          </button>
+        </div>
+        <dl></dl>
+      </article>
+      <article aria-labelledby="title-1">
+        <div class="heading">
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4.5" width="20" height="15" rx="2.5"/><path d="M2 9h20M6 15h4"/></svg></span>
+          <h3 id="title-1"></h3>
+          <span class="badge"></span>
+        </div>
+        <div class="ref-row">
+          <span>Reference</span>
+          <button type="button" class="copy">
+            <code></code>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="8.5" y="8.5" width="12" height="12" rx="2"/>
+              <path d="M15.5 5V3.5h-12v12H5"/>
+            </svg>
+          </button>
+        </div>
+        <dl></dl>
+      </article>
+    </section>
+    <p id="copied" role="status"></p>
+    <p class="note">All records are fictional. Copy a reference into Owed to check compensation.</p>
+    <section class="agent" aria-labelledby="agent-title">
+      <span class="agent-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h8M5 8v8m14-8v8M8 19h8M5 5l14 14"/><circle cx="5" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="19" cy="19" r="3"/></svg></span>
+      <div class="agent-copy">
+        <h2 id="agent-title">Bank agent</h2>
+        <p>Verify both records in this browser. The agent can only read them.</p>
+        <p class="mode" id="mode">Checking model settings…</p>
+      </div>
+      <div class="actions">
+        <button type="button" id="settings" aria-haspopup="dialog">Model settings</button>
+        <button type="button" id="run" class="primary" data-agent-check="start" disabled>Run bank agent
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </button>
+      </div>
+      <div id="result" role="status" aria-live="polite" aria-atomic="true"></div>
+    </section>
+    <footer>
+      <a href="./agent-manifest.json">Agent manifest</a>
+      <a href="./demo_bank_one.network.json">Network definition</a>
+    </footer>
+    <dialog id="provider" aria-labelledby="model-title">
+      <form method="dialog" autocomplete="off">
+        <div class="bar">
+          <h2 id="model-title">Model settings</h2>
+          <button type="button" id="dismiss" aria-label="Close settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+          </button>
+        </div>
+        <p id="default-description"></p>
+        <p>The default needs no key. You can run the same agent on your own model instead.</p>
+        <fieldset id="credentials">
+          <legend>Use your own model (optional)</legend>
+          <label for="router">HTTPS base URL</label>
+          <input id="router" type="url" value="https://api.openai.com/v1" required autocomplete="off">
+          <label for="model">Model with tool calling</label>
+          <input id="model" type="text" value="gpt-4o-mini" required autocomplete="off">
+          <label for="key">API key</label>
+          <input id="key" type="password" required autocomplete="off" data-agent-check="key">
+          <p>Your provider receives the key directly and may charge for usage. Use a trusted provider that allows browser requests.</p>
+        </fieldset>
+        <p>The provider can see generic requests and lookup receipts. References and records stay out of the prompts.</p>
+        <p>Settings last until you reload or leave this page.</p>
+        <p id="error" role="alert"></p>
+        <div class="actions">
+          <button type="button" id="reset">Reset to default</button>
+          <button type="submit" class="primary" data-agent-check="key-save">Save key and use my model</button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="./site.js"></script>
+  </main>
+</body>
+</html>

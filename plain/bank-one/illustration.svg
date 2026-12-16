@@ -1,0 +1,25 @@
+<svg viewBox="0 0 360 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="shading" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+      <path d="M1 0v4" stroke="#87b6ff" stroke-width=".7"/>
+    </pattern>
+    <g id="column" stroke="#b5d6ff">
+      <path d="M0 1h24v5H0zM3 6h18v5H3zM5 11h14v65H5zM3 76h18v5H3zM0 81h24v4H0z"/>
+      <path d="M9 12v63m3-63v63m3-63v63" opacity=".65"/>
+    </g>
+    <g id="cloud" stroke="#789fea"><path d="M0 0h66M8-4h43M18-8h27M26-12h11M24 4h55"/></g>
+  </defs>
+  <circle fill="url(#shading)" cx="237" cy="115" r="105"/>
+  <circle stroke="#7baff9" cx="237" cy="115" r="99"/>
+  <use href="#cloud" x="13" y="66"/><use href="#cloud" x="272" y="44"/>
+  <g stroke="#a0c7ff" stroke-width="1.2" stroke-linejoin="round">
+    <path d="M12 169h64m-44-4h56m211 2h48M54 139c-14-10-17-31-8-37-5-18 21-32 25-6 15-1 17 27 9 40l-8 9H57zM60 110v55m0-42-10-12m10 24 11-14M296 141c-15-44 18-45 15-14 13-3 20 38-7 36M305 134v38m0-19 11-11"/>
+    <path fill="#16347e" d="M79 81 187 18l108 63v8H79ZM89 89h196v8H89z"/>
+    <path fill="url(#shading)" d="m107 74 80-46 80 46z"/>
+    <circle fill="#16347e" cx="187" cy="57" r="16"/><circle cx="187" cy="57" r="12"/>
+    <path d="M187 48v10l8 3M83 85h208M98 93h178M96 100h182"/>
+    <use href="#column" x="95" y="96"/><use href="#column" x="135" y="96"/><use href="#column" x="175" y="96"/><use href="#column" x="215" y="96"/><use href="#column" x="255" y="96"/>
+    <path fill="#16347e" d="M83 181h208v5H83zM78 186h218v5H78z"/>
+    <path d="m67 43 8-3 7 3 8-3 8 3m16-16 5-2 5 2 5-2 5 2"/>
+  </g>
+</svg>

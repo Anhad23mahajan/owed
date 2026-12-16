@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "owed_desk",
+      "front_man": "owed_guide",
+      "aliases": [
+        "owed_desk",
+        "owed_guide"
+      ],
+      "url": "owed_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

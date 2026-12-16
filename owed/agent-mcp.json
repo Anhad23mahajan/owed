@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "front_man": "owed_guide",
+  "available": false,
+  "reason": "Static site with registered browser actions.",
+  "network": "owed_desk"
+}

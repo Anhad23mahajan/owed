@@ -1,0 +1,72 @@
+{
+  "brand": "Demo Bank Two",
+  "networks": [
+    {
+      "name": "demo_bank_two",
+      "front_man": "bank_two_assistant",
+      "hocon": "./demo_bank_two.network.json",
+      "description": "Check fictional property papers and credit report records at Demo Bank Two.",
+      "sample_queries": [
+        "Read both selected sample records.",
+        "Check my selected property papers record.",
+        "Check my selected credit report record.",
+        "Send compensation to my account."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "browser://mock",
+    "mock": true,
+    "byok_router": "https://api.openai.com/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": []
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "front_man": "bank_two_assistant",
+    "available": false,
+    "reason": "Static site with registered browser actions.",
+    "network": "demo_bank_two"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "demo_bank_two",
+        "front_man": "bank_two_assistant",
+        "aliases": [
+          "demo_bank_two",
+          "bank_two_assistant"
+        ],
+        "url": "demo_bank_two"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": true,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_loan_papers_status",
+      "get_credit_complaint_status"
+    ]
+  },
+  "theme": {
+    "primary": "#87413b"
+  }
+}

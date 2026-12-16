@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>Owed · Bank delay calculator</title>
+  <link rel="icon" href="./logo.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap row">
+      <div class="brand"><img src="logo.svg" width="36" height="36" alt="">Owed</div>
+      <a href="#instructions">How to use</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <h1>Bank delay calculator</h1>
+    <noscript>Enable JavaScript to calculate estimates in your browser.</noscript>
+    <section class="hero" aria-labelledby="estimate">
+      <h2 id="estimate">Estimated outstanding</h2>
+      <output id="total" aria-live="polite">—</output>
+      <p id="through"></p>
+      <button id="sample">Load sample case</button>
+      <a id="review" href="#results" hidden>Review estimates ↓</a>
+    </section>
+    <p id="instructions">Use fictional details only. The sample assumes that the bank caused the delay in returning the loan papers. Load the sample or enter one delay at a time.
+      Add each case once, then check its deadline and next step. Refreshing clears the list.</p>
+    <div class="grid">
+      <form autocomplete="off">
+        <h2>Add a case</h2>
+        <label>Type of delay
+          <select name="type">
+            <option value="merchant">UPI payment to a shop</option>
+            <option value="transfer">UPI transfer to a person</option>
+            <option value="papers">Loan property papers</option>
+            <option value="card">Credit card closure</option>
+            <option value="report">Credit report correction</option>
+          </select>
+        </label>
+        <label><span id="start"></span><input type="date" name="date" required></label>
+        <label><span id="condition"></span>
+          <select name="eligible" required>
+            <option value="">Select an answer</option>
+            <option value="yes">Yes</option><option value="no">No</option>
+            <option value="unknown">I don’t know</option>
+          </select>
+        </label>
+        <fieldset id="payment">
+          <label>Were both parties in India?
+            <select name="domestic" required>
+              <option value="">Select an answer</option>
+              <option value="yes">Yes</option><option value="no">No</option>
+              <option value="unknown">I don’t know</option>
+            </select>
+          </label>
+        </fieldset>
+        <fieldset id="transfer" hidden disabled>
+          <label>Who qualifies for compensation?
+            <select name="payee">
+              <option value="unknown">I don’t know</option>
+              <option value="beneficiary">Beneficiary · late credit</option>
+              <option value="sender">Sender · late initiation</option>
+            </select>
+          </label>
+        </fieldset>
+        <fieldset id="papers" hidden disabled>
+          <label>Who caused the delay?
+            <select name="fault">
+              <option value="unknown">I don’t know</option>
+              <option value="bank">Bank</option>
+              <option value="other">Outside the bank’s control</option>
+            </select>
+          </label>
+          <label>Were the originals lost or damaged?
+            <select name="lost" required>
+              <option value="">Select an answer</option>
+              <option value="no">No</option><option value="yes">Yes</option>
+            </select>
+          </label>
+        </fieldset>
+        <fieldset id="card" hidden disabled>
+          <label>Card dues
+            <select name="balance" required>
+              <option value="">Select a balance status</option>
+              <option value="clear">Clear when closure was requested</option>
+              <option value="later">Cleared later</option>
+              <option value="unpaid">Still outstanding</option>
+            </select>
+          </label>
+          <label hidden>Clearance date<input type="date" name="duesCleared" required disabled></label>
+          <label hidden>Outstanding dues (₹)<input type="number" name="outstandingDues" min="1" required disabled></label>
+          <small>Estimates skip Sundays, second and fourth Saturdays, 26 January, 15 August and 2 October. Other bank holidays can move the deadline.</small>
+        </fieldset>
+        <label>Resolution
+          <select name="resolution" required>
+            <option value="">Select a status</option>
+            <option value="open">Still pending</option>
+            <option value="done">Resolved on a known date</option>
+            <option value="unknown">I don’t know</option>
+          </select>
+        </label>
+        <label hidden><span id="end"></span><input type="date" name="resolved" required disabled></label>
+        <label>Separate compensation received
+          <select name="compensation" required>
+            <option value="">Select an answer</option>
+            <option value="none">None</option>
+            <option value="paid">Yes, I know the amount</option>
+            <option value="unknown">I don’t know</option>
+          </select>
+        </label>
+        <label hidden>Compensation only (₹)<input type="number" name="paid" min="1" required disabled></label>
+        <p id="error" role="alert"></p>
+        <button type="submit">Add and calculate</button>
+      </form>
+      <section class="panel" id="results" aria-labelledby="heading" tabindex="-1">
+        <div class="row"><h2 id="heading">Case estimates</h2><button id="clear" hidden>Clear all</button></div>
+        <p id="empty">Your first case will appear here. The sample includes a failed UPI payment and delayed loan documents.</p>
+        <table hidden aria-label="Compensation estimates">
+          <thead><tr><th>Case</th><th>Deadline</th><th>Outstanding</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p id="summary" role="status"></p>
+      </section>
+    </div>
+    <footer>Estimates based on Reserve Bank of India rules. For guidance only. Entries stay in this tab.</footer>
+  </main>
+</body>
+</html>

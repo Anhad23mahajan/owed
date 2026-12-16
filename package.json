@@ -1,0 +1,14 @@
+{
+  "name": "owed-complete",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.15.0" },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "test": "node --test tests/*.test.mjs bank-one/tests/*.test.mjs bank-two/tests/*.test.mjs proxy/tests/*.test.mjs",
+    "check:spec": "node scripts/spec.mjs",
+    "check:stage1": "node scripts/stage1.mjs",
+    "stage": "node proxy/stage.mjs"
+  }
+}

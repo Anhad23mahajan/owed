@@ -1,30 +1,66 @@
 # Owed
 
-Owed adds up what banks owe you for being late, and shows your next step. It is our entry for the Open Agentic Web Challenge. The banks in it are made up.
+Owed adds up what Indian banks may owe you for being late, and shows your next step. It is our entry for the Open Agentic Web Challenge. The banks and records in it are made up, and the amounts are estimates, not legal advice.
 
-- Full plan and who does what: [docs/plan.pdf](docs/plan.pdf)
-- The rules and their sources: [docs/problem-statement.md](docs/problem-statement.md)
+Three small websites work together in your browser:
 
-| Folder | What goes in it | Owner |
-|---|---|---|
-| `plain/` | The plain websites, before the agent version | each owner |
-| `owed/` | The Owed desk | Anhad |
-| `bank-one/` | Demo Bank One | Pratham |
-| `bank-two/` | Demo Bank Two | Pratham |
-| `proxy/` | The free-AI helper (Cloudflare Worker) | Pratham |
-| `docs/` | Plan and notes | both |
+- **Owed** (`owed/`) is the desk. It asks your permission before it talks to a bank.
+- **Demo Bank One** (`bank-one/`) holds fictional UPI payment and credit card records.
+- **Demo Bank Two** (`bank-two/`) holds fictional loan papers and credit report records.
 
-`owed/`, `bank-one/` and `bank-two/` do not exist yet. The challenge's skill creates them, and it needs them not to exist beforehand.
+Each bank has its own agent. After you allow it, the desk's agent asks that bank's agent for one record. The record comes back as private context that never goes into an AI model's prompt. Plain JavaScript (`owed/rules.js`) does the sums using the RBI rules, and the page shows the rule, the deadline and your next step.
 
-Clone the challenge repo next to this one:
+By default the agents follow a scripted model inside the browser, so the demo is free and needs no key. To run the same agents on a real model, open **Agent settings** and paste a key for an OpenAI-compatible provider. The key stays in that browser tab.
 
+## Try it on your computer
+
+You need Node.js 22.15 or newer. Nothing else is installed.
+
+```sh
+npm test
+npm run dev
 ```
+
+Open http://127.0.0.1:8080/ and choose **Load sample case**. [START-HERE.md](START-HERE.md) explains every step.
+
+## What is in each folder
+
+| Folder | What is in it | Looks after it |
+| --- | --- | --- |
+| `owed/` | The desk: the page, the agent network, the calculator, the guided tour | Anhad |
+| `bank-one/`, `bank-two/` | The two fictional banks, each with its own agent | Pratham |
+| `proxy/` | An optional Cloudflare Worker for a free hosted model, not part of the submission | Pratham |
+| `plain/` | The three sites before the agents were added | both |
+| `scripts/`, `tests/` | The local server, the organisers' checks and the tests | both |
+| `screenshots/` | Pictures of the running sites | both |
+| `docs/` | The plan, the rules and their sources, setup and deployment guides, the submission text | both |
+
+The full plan and who does what is in [docs/plan.pdf](docs/plan.pdf). The rules and their sources are in [docs/problem-statement.md](docs/problem-statement.md).
+
+## Checks
+
+- `npm test` runs all the tests.
+- `npm run check:spec` runs the organisers' network checks. It needs the `agentic-web` repository next to this folder.
+- `npm run check:stage1` runs the organisers' Stage 1 conformance check against the three local sites. See [docs/Stage1-Notes.md](docs/Stage1-Notes.md).
+
+To clone the challenge repository next to this one (run this from inside the project folder):
+
+```sh
+cd ..
 git clone https://github.com/cognizant-ai-labs/agentic-web.git
 ```
 
+## Putting it online
+
+[docs/Deploy-Windows.md](docs/Deploy-Windows.md) deploys the three sites, and [docs/Post-deploy-checklist.md](docs/Post-deploy-checklist.md) checks them. Pushing code does not update the live sites.
+
 ## House rules
 
-- Pull before you push. Push only your own folders. Never force-push.
+- Pull before you push. Never force-push.
+- Agree before changing the other person's folder.
 - Never commit API keys or secrets.
-- Pushing does not update the live sites. Use the deploy commands in the plan.
 - No AI co-author lines in commits.
+
+## Licences
+
+The browser runtime in each site's `runtime/` folder comes from [Cognizant's agentic-web repository](https://github.com/cognizant-ai-labs/agentic-web) and keeps its own licence, included next to it. The Inter font is under the SIL Open Font License, also included. Everything else is ours.

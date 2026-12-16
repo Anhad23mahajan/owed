@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "front_man": "bank_two_assistant",
+  "available": false,
+  "reason": "Static site with registered browser actions.",
+  "network": "demo_bank_two"
+}

@@ -1,0 +1,72 @@
+{
+  "brand": "Demo Bank One",
+  "networks": [
+    {
+      "name": "demo_bank_one",
+      "front_man": "bank_one_assistant",
+      "hocon": "./demo_bank_one.network.json",
+      "description": "Check fictional upi payment and credit card closure records at Demo Bank One.",
+      "sample_queries": [
+        "Read both selected sample records.",
+        "Check my selected upi payment record.",
+        "Check my selected credit card closure record.",
+        "Send compensation to my account."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "browser://mock",
+    "mock": true,
+    "byok_router": "https://api.openai.com/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": []
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "front_man": "bank_one_assistant",
+    "available": false,
+    "reason": "Static site with registered browser actions.",
+    "network": "demo_bank_one"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "demo_bank_one",
+        "front_man": "bank_one_assistant",
+        "aliases": [
+          "demo_bank_one",
+          "bank_one_assistant"
+        ],
+        "url": "demo_bank_one"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": true,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_payment_status",
+      "get_card_status"
+    ]
+  },
+  "theme": {
+    "primary": "#244fbb"
+  }
+}

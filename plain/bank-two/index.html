@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https:; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="description" content="Explore the fictional case records Demo Bank Two shares with Owed.">
+  <title>Account statement · Demo Bank Two</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./bank.css">
+  <script type="module" src="./bank-ui.js"></script>
+</head>
+<body class="bank-two">
+  <header>
+    <div class="wrap bar">
+      <div class="brand">
+        <img src="./mark.svg" width="37" height="37" alt="">
+        Demo Bank Two
+      </div>
+      <span class="fictional">Fictional bank</span>
+      <a class="owed" href="https://owed-desk.pages.dev/">Open Owed
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>
+      </a>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="statement">
+      <p class="kicker">Demo account</p>
+      <h1 id="statement">Account statement</h1>
+      <div class="byline"><strong id="customer"></strong><span>As of <time></time> IST</span></div>
+    </section>
+    <div class="toolbar">
+      <h2 id="cases">Case records</h2>
+      <label for="sample">Sample loan</label>
+      <select id="sample"></select>
+    </div>
+    <noscript>Enable JavaScript to show this fictional statement with current dates.</noscript>
+    <section class="records" aria-labelledby="cases" aria-live="polite">
+      <article aria-labelledby="title-0">
+        <div class="heading">
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 11 10-9 10 9M5 9v12h14V9m-9 12v-7h4v7"/></svg></span>
+          <h3 id="title-0"></h3>
+          <span class="badge"></span>
+        </div>
+        <div class="ref-row">
+          <span>Reference</span>
+          <button type="button" class="copy">
+            <code></code>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="8.5" y="8.5" width="12" height="12" rx="2"/>
+              <path d="M15.5 5V3.5h-12v12H5"/>
+            </svg>
+          </button>
+        </div>
+        <dl></dl>
+      </article>
+      <article aria-labelledby="title-1">
+        <div class="heading">
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H5v20h14V7zm0 0v5h5M9 18v-2m3 2v-5m3 5v-8"/></svg></span>
+          <h3 id="title-1"></h3>
+          <span class="badge"></span>
+        </div>
+        <div class="ref-row">
+          <span>Reference</span>
+          <button type="button" class="copy">
+            <code></code>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="8.5" y="8.5" width="12" height="12" rx="2"/>
+              <path d="M15.5 5V3.5h-12v12H5"/>
+            </svg>
+          </button>
+        </div>
+        <dl></dl>
+      </article>
+    </section>
+    <p id="copied" role="status"></p>
+    <p class="note">All records are fictional. Copy a reference into Owed to check compensation.</p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "networks": {
+    "owed_desk": {
+      "demo_bank_one": "https://owed-bank-one.pages.dev/demo_bank_one",
+      "demo_bank_two": "https://owed-bank-two.pages.dev/demo_bank_two"
+    }
+  }
+}

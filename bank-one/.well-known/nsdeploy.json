@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "demo_bank_one",
+      "front_man": "bank_one_assistant",
+      "aliases": [
+        "demo_bank_one",
+        "bank_one_assistant"
+      ],
+      "url": "demo_bank_one"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

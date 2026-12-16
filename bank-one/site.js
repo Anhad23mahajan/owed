@@ -1,0 +1,113 @@
+import { selection, refreshDate } from './bank-ui.js';
+import { modelOptions, verifyStatement } from './agent.js';
+
+const byId = id => document.getElementById(id);
+const run = byId('run');
+const settings = byId('settings');
+const sample = byId('sample');
+const result = byId('result');
+const dialog = byId('provider');
+const form = dialog.querySelector('form');
+const error = byId('error');
+
+let config = null;
+let router = null;
+let siteMode = '';
+
+function report(text, state = '') {
+  result.dataset.state = state;
+  result.textContent = text;
+}
+
+function setConfig(value) {
+  config = value;
+  byId('mode').textContent = value ? 'Your model at ' + new URL(value.url).host : siteMode;
+  report('');
+}
+
+settings.addEventListener('click', () => {
+  if (config) {
+    byId('router').value = config.url;
+    byId('model').value = config.model;
+    // Always require a fresh key when switching providers.
+    byId('key').placeholder = 'Re-enter key to apply changes';
+  }
+  error.textContent = '';
+  dialog.showModal();
+});
+
+byId('dismiss').addEventListener('click', () => dialog.close());
+dialog.addEventListener('close', () => {
+  form.reset();
+  byId('key').placeholder = '';
+});
+
+function reset() {
+  setConfig(null);
+  dialog.close();
+}
+
+byId('reset').addEventListener('click', reset);
+window.addEventListener('pagehide', reset);
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const next = {
+    url: byId('router').value.trim(),
+    model: byId('model').value.trim(),
+    key: byId('key').value.trim()
+  };
+  try {
+    modelOptions(next, router);
+    setConfig(next);
+    dialog.close();
+  } catch {
+    error.textContent = 'Choose a separate HTTPS provider URL without credentials or query parameters. Check the model and key.';
+  }
+});
+
+sample.addEventListener('change', () => report(''));
+sample.addEventListener('statementchange', () => report(''));
+run.addEventListener('click', async () => {
+  refreshDate();
+  const selected = selection();
+  run.disabled = settings.disabled = sample.disabled = true;
+  report('Checking both records…');
+  try {
+    const { success, limited } = await verifyStatement(selected, config, router);
+    refreshDate();
+    if (success) {
+      report('Verified both records against the statement. ' +
+        selected.map(s => s.ref).join(' and ') + ' match.', 'success');
+    } else if (limited) {
+      report('The model has reached its limit. Try again later or change model settings.', 'error');
+    } else {
+      report('Could not verify both records. Check your connection and model settings, then try again.', 'error');
+    }
+  } catch {
+    report('The agent is unavailable. You can still use the statement above.', 'error');
+  } finally {
+    run.disabled = settings.disabled = sample.disabled = false;
+  }
+});
+
+async function loadSettings() {
+  settings.disabled = true;
+  try {
+    const response = await fetch('./agent-manifest.json');
+    if (!response.ok) throw new Error();
+    router = (await response.json()).llm_router;
+    if (router.mock && router.base_url === 'browser://mock') {
+      siteMode = 'Scripted demo · Runs locally without AI';
+    } else if (router.publisher_funded && !router.mock) {
+      siteMode = 'Free AI via ' + new URL(router.base_url).host + ' · Usage limits apply';
+    } else {
+      throw new Error();
+    }
+    byId('default-description').textContent = siteMode;
+    setConfig(null);
+    settings.disabled = run.disabled = false;
+  } catch {
+    byId('mode').textContent = 'Agent unavailable. The statement still works.';
+  }
+}
+loadSettings();
