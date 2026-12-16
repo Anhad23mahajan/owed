@@ -17,7 +17,7 @@ The other pictures in the `screenshots` folder were made by the browser test on 
 
 | Number | File name | What it shows |
 | --- | --- | --- |
-| 1 | 01-owed-total-50400.png | The desk after the sample check, with the ₹50,400 total |
+| 1 | 01-owed-total-50400.png | The bill to "YOUR BANK" after the sample check, with the ₹50,400 total and the stamp |
 | 2 | 02-permission-card-bank-one.png | The permission card for Demo Bank One |
 | 3 | 03-breakdown-property-documents.png | The breakdown with the RBI source and the next step |
 | 4 | 04-all-four-cases.png | All four kinds of delay in one view |
@@ -29,22 +29,22 @@ The other pictures in the `screenshots` folder were made by the browser test on 
 
 Open https://owed-desk.pages.dev/ in a fresh tab and follow these steps.
 
-1. Click "Load sample case".
+1. Click "Check what they owe me".
 2. On the card "Allow Demo Bank One?", click "Allow once".
 3. On the card "Allow Demo Bank Two?", click "Allow once".
-4. Wait until the banner shows ₹50,400 and its button says "Check again".
-5. Scroll down about 150 pixels, so the banner and both result cards, with their "View breakdown" links, are in the picture.
+4. Wait until the red "OWED" stamp lands on the bill.
+5. Scroll until both bank cards and the whole bill, from "BILL TO" to the stamp, are in the picture.
 6. Capture.
 
 The caption reads as follows.
 
-> The Owed desk after the sample check, with 400 rupees for a failed shop payment and 50,000 rupees for late loan papers, 50,400 rupees in all.
+> The bill to your bank: 400 rupees for a failed shop payment and 50,000 rupees for late loan papers, 50,400 rupees in all, each record shown only with permission.
 
 ## 2. 02-permission-card-bank-one.png
 
 Open https://owed-desk.pages.dev/ in a fresh tab and follow these steps.
 
-1. Click "Load sample case".
+1. Click "Check what they owe me".
 2. When the card "Allow Demo Bank One?" is on screen, capture it. Do not click "Allow once" or "Decline" yet. The card shows the bank's own web address and the reference "PAY-1001".
 
 The caption reads as follows.
@@ -75,7 +75,7 @@ Open https://owed-desk.pages.dev/ in a fresh tab, set the device size to 1920 by
 5. On "Allow Demo Bank One?", which now lists "UPI payment" and "Credit card closure", click "Allow once".
 6. On "Allow Demo Bank Two?", which now lists "Property documents" and "Credit report correction", click "Allow once".
 7. Wait until the banner says "4 of 4 records checked".
-8. Scroll down about 150 pixels, so the banner and all four cards are in view.
+8. Scroll until the bill with its four lines, the total and the stamp is in view.
 9. Capture, then scale the picture down to 1280 by 720. The card closure amount follows the calendar, so it will not be the same on every day. That is expected.
 
 The caption reads as follows.
@@ -114,9 +114,9 @@ The caption reads as follows.
 Open https://owed-desk.pages.dev/ on a real phone, or in desktop Chrome with the device toolbar set to 390 by 844. Then follow these steps.
 
 1. Reload the page.
-2. Click "Load sample case", then click "Allow once" on each of the two cards.
-3. Wait until the banner shows ₹50,400.
-4. Scroll to the top, so the Owed name, the banner and the first result card are in view.
+2. Click "Check what they owe me", then click "Allow once" on each of the two cards.
+3. Wait until the red "OWED" stamp lands on the bill.
+4. Scroll until the bill's two lines, the total and the stamp are in view.
 5. Capture. On a real phone, use the phone's own screenshot button instead.
 
 The caption reads as follows.

@@ -7,7 +7,7 @@ In the extracted Owed-Complete folder run `npm test`, then `npm run dev`. Option
 ## Test the flow
 
 1. Open http://127.0.0.1:8080/ in current desktop Chrome or Edge. Open http://localhost:8081/ and http://[::1]:8083/ separately to inspect the fictional statements. **Run bank agent** verifies each site's two selected records. The statements remain available without an agent call.
-2. On Owed, choose **Load sample case**. The first permission covers PAY-1001 only. The second covers LOAN-3001 only. Approval lasts for a single check. Open Activity for a timeline.
+2. On Owed, choose **Check what they owe me**. The first permission covers PAY-1001 only. The second covers LOAN-3001 only. Approval lasts for a single check. Open Activity for a timeline.
 3. Open **View breakdown** for either estimate. Review the delay, formula, paid amount, RBI source, editable complaint and Ombudsman timing. For a prepared draft, use **Change scenario**, check the private draft option and run the check. The prototype never sends a complaint.
 4. Try **Change scenario**. Delete a reference to skip that read. PAY-9999 shows a missing record. Only the references on the fictional statements produce matches. The calculator counts Indian calendar dates and uses integer rupees.
 5. Try **My cases**. Add dates by hand or describe a delay. The in-tab classifier suggests a case and date. Review its suggestions and answer eligibility questions. Keep real contact details, IDs and financial information out. Reload to clear.

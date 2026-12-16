@@ -4,7 +4,7 @@ There are three independent websites. A fourth service optionally pays for model
 
 ## One review
 
-1. On the desk, **Load sample case** selects two fictional references. **Change scenario** can select a different subset. The local form checks each prefix and four-digit number. A case created under My cases never enters this review.
+1. On the desk, **Check what they owe me** selects two fictional references. **Change scenario** can select a different subset. The local form checks each prefix and four-digit number. A case created under My cases never enters this review.
 2. The `owed_guide` agent calls `load_cases`. A one-turn ID identifies the in-memory selection. The tool moves references to private context (`sly_data`). The model gets a fixed request and a list of helpers.
 3. The desk enables `ask_bank_one` and `ask_bank_two` in separate rounds, only when needed. Each helper has one permitted partner and a separate list of private fields. Owed asks for permission before fetching a partner network. Denying either bank leaves the other available.
 4. The browser fetches the approved partner's public manifest and network definition. The bank's bridge serves the permitted read actions from its own origin. Each action has empty public arguments and reads one private reference. Only the desk origin may call the shared actions. Each bank can also verify its own statement locally.

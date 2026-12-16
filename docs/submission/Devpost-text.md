@@ -26,7 +26,7 @@ We wanted one place that does the counting and shows the source. Every company h
 
 ### What it does
 
-A visitor clicks "Load sample case" on the Owed desk. The sample has two fictional cases. One is a failed shop payment of 1,200 rupees from nine days ago. The other is a home loan repaid 40 days ago whose papers have not come back.
+Your bank charges you for being late. Owed lets you send it a bill. A visitor clicks "Check what they owe me" on the Owed desk, and each delay prints as a line on a bill to "YOUR BANK", with the letters to send written on its back. The sample has two fictional cases. One is a failed shop payment of 1,200 rupees from nine days ago. The other is a home loan repaid 40 days ago whose papers have not come back.
 
 Owed shows a card asking permission to contact Demo Bank One, then another for Demo Bank Two. Each bank is a separate website on its own address. Its agent reads its own record and hands it back as private context. That means information passes between the sites without the AI model ever seeing it.
 
@@ -89,10 +89,10 @@ The sites themselves use plain JavaScript modules, HTML, CSS and SVG, with the o
 You do not need an account or a key. Use current desktop Chrome or Edge. The sample dates move with today's date in India, so the sample total is the same every day.
 
 1. Open https://owed-desk.pages.dev.
-2. Click "Load sample case" in the blue banner.
+2. Click "Check what they owe me" in the blue banner.
 3. A card called "Allow Demo Bank One?" appears. It shows that bank's own web address and the one reference it will receive. Click "Allow once".
 4. A second card called "Allow Demo Bank Two?" appears. Click "Allow once" again. To see a refusal instead, click "Decline" on either card. The other bank's result still counts.
-5. After a few seconds the banner shows ₹50,400. That is ₹400 for the "UPI merchant payment" card and ₹50,000 for the "Property documents" card.
+5. After a few seconds the bill gets its red "OWED" stamp and the banner shows ₹50,400. That is ₹400 for the "UPI merchant payment" card and ₹50,000 for the "Property documents" card.
 6. Click "View breakdown" on "Property documents". Read the deadline, the late days, the daily rate and the "Next step". "View RBI rule" opens the RBI document in a new tab.
 
 Steps 1 to 6 take about two minutes. The steps below are optional.

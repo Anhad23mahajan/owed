@@ -2,7 +2,7 @@
 export const steps = [
   ['demo','demo','[data-go="demo"]','Demo cases',
     'Explore a failed UPI payment and a delayed loan document return using fictional records. This preview won’t contact either bank.'],
-  ['check','demo','[data-go="check"]','Load sample case',
+  ['check','demo','[data-go="check"]','Check what they owe me',
     'Choose “Allow once” separately for each bank. Each receives only its own reference. You can decline either check and keep the other result.'],
   ['scenario','demo','[data-go="scenario"]','Change scenario',
     'Try “Lost documents” to see why the bank gets more time. Choose “Check records” to request the new example.'],

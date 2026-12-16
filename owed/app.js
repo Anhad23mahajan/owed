@@ -3,6 +3,7 @@ import { parseIntake } from './intake.js';
 import { fromBank } from './evidence.js';
 import { queryBanks } from './case-runner.js';
 import { installTour } from './tour.js';
+import { RULE_NAMES, stageHTML, lineFor, skippedLine, lettersFor, showBank, addLine, flySlip, printLine, turnBill, pause, calm } from './bill.js';
 
 const icons = {
   play:'<circle cx="12" cy="12" r="9.5"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor" stroke-width="1"/>',
@@ -73,6 +74,8 @@ const infoURL='https://www.rbi.org.in/commonman/english/scripts/FAQs.aspx?Id=340
 let refs={...standard},scenario='standard', mode='demo', selected=0, verified=[], report=null, provider=null, busy=false;
 let personal=[], activity=[], edit=-1, queue=[], answerConsent, timer;
 let funded=false, fundingOrigin;
+// The demo bill: `live` holds what has arrived while a check is running.
+let live=null, flipped=false, thump=false, printing=Promise.resolve();
 const routerReady=fetch('./agent-manifest.json').then(r=>r.json()).then(({llm_router:r})=>{
  funded=Boolean(r.publisher_funded && !r.mock);
  if(funded)fundingOrigin=new URL(r.base_url).origin;
@@ -94,7 +97,7 @@ function open(title,html){
  if(!dialog.open)dialog.showModal();
  dialog.scrollTop=0;
 }
-function close(){dialog.close();inside.replaceChildren();if(answerConsent){answerConsent(false);answerConsent=null}}
+function close(){dialog.close();delete dialog.dataset.bank;inside.replaceChildren();if(answerConsent){answerConsent(false);answerConsent=null}}
 dialog.oncancel=e=>{e.preventDefault();close()};
 dialog.addEventListener('click',e=>{if(e.target===dialog)close()});
 document.querySelectorAll('[data-icon]').forEach(n=>n.outerHTML=icon(n.dataset.icon));
@@ -132,6 +135,31 @@ function missing(kind){
  <span class="tag gray">${report?'Skipped':busy?'Checking':'Sample'}</span></div><p>${why}</p>
  <div class="case-foot"><div class="row"><span class="tiny">${icon('shield')}${report?'Excluded from total':'Permission required'}</span>${external(banks[key]+'/','View statement'+icon('chevron'))}</div></div></article>`;
 }
+const bankAbout={one:'UPI and cards',two:'Home loans and credit reports'};
+const side=kind=>({bank:kinds[kind][0],bankName:bankNames[kinds[kind][0]]});
+const billLine=(c,day)=>lineFor(c,day,side(labels[c.record.type][0]));
+const gapLine=(kind,status)=>skippedLine(refs[kind+'_ref'],kinds[kind][1],status,side(kind));
+// The two banks and the bill, drawn from the same records as the case cards.
+function bill(list,skipped,day,tourPage){
+ const running=!tourPage&&live, shown=tourPage?standard:refs;
+ const lines=running?live.lines:[
+  ...list.map(c=>({...billLine(c,day),shown:true})),
+  ...(report&&!tourPage?skipped.map(k=>({...gapLine(k,report.statuses[k]),shown:true})):[])
+ ].sort((a,b)=>a.bank.localeCompare(b.bank));
+ const total=running?live.total:list.reduce((s,c)=>s+(c.outstanding??0),0);
+ const unsure=running?0:list.filter(c=>c.outstanding===null).length;
+ const sides=['one','two'].map(bank=>{
+  const mine=Object.keys(kinds).filter(k=>kinds[k][0]===bank&&shown[k+'_ref']);
+  const got=k=>report?.statuses[k];
+  const state=!mine.length?'out':running?live.banks[bank]:!report||tourPage?'idle':
+   ['declined','not-found'].find(s=>mine.some(k=>got(k)===s))||(mine.every(k=>got(k)==='found')?'shown':'unavailable');
+  return {bank,name:bankNames[bank],about:bankAbout[bank],state,url:banks[bank]+'/',refs:mine.map(k=>[kinds[k][1],shown[k+'_ref']])};
+ });
+ return stageHTML({day,sides,lines,total,flipped,
+  note:unsure?`${unsure} case${unsure===1?' needs':'s need'} one more fact and ${unsure===1?'is':'are'} not added.`:'',
+  stamp:running||!total?null:thump?'thump':'still',
+  letter:running?'':lettersFor(lines,day)});
+}
 function overview(tourPage){
  const demo=tourPage ? tourPage==='demo' : sample(), through=tourPage?today():asOf();
  const example=[
@@ -146,7 +174,7 @@ function overview(tourPage){
  const toggle=`<div class="toggle" role="group" aria-label="Case source">${btn(icon('lab')+'Demo cases','demo','',`aria-pressed="${demo}"`)}${btn(icon('user')+'My cases','personal','',`aria-pressed="${!demo}"`)}</div>`;
  const dataTitle=demo?tourPage?'Tour example':report?list.length+' of '+(list.length+skipped.length)+' records checked':'Fictional records':'Entered by you';
  const summary=pending?(busy?'Checking…':report?'No records':'Check bank delays'):uncertain===list.length&&uncertain?'Needs review':rupees(total);
- const heroButton=demo?btn(icon(report?'refresh':'shield')+(busy?'Checking records…':report&&!tourPage?'Check again':'Load sample case'),'check','btn',(busy?'disabled ':'')+'data-agent-check="start"'):btn(icon('plus')+'Add a case','add');
+ const heroButton=demo?btn(icon(report?'refresh':'shield')+(busy?'Checking records…':report&&!tourPage?'Check again':'Check what they owe me'),'check','btn',(busy?'disabled ':'')+'data-agent-check="start"'):btn(icon('plus')+'Add a case','add');
  const tools=demo?btn(icon('switch')+'Change scenario','scenario','btn',busy?'disabled':''):btn(icon('paper')+'Describe a delay','describe');
  let msg='';
  if(demo){
@@ -157,14 +185,17 @@ function overview(tourPage){
  if(demo&&!tourPage&&report?.explanation)msg+=notice('<strong>Model summary (not checked).</strong> '+safe(report.explanation));
  if(demo&&!tourPage&&report?.draftText&&Object.keys(report.draftText).length)msg+=notice('Your drafts are ready. Open an eligible case and select “Review draft”.');
  if(uncertain)msg=notice('Cases that need more evidence are excluded. Open the breakdown to see what’s missing.','','warn')+msg;
- return heading('Compensation overview',toggle)+
+ const cases=list.length||(demo&&report)?`<div class="grid">${list.map((c,i)=>card(c,i,demo,through)).join('')}${skipped.map(missing).join('')}</div>`:
+  demo?'<p>The breakdown of each case appears here after the check.</p>':
+  `<div class="panel empty">${mark('paper','blue')}<h3>Check a bank delay</h3><p>Add dates by hand or describe what happened. Your cases stay in this tab until you reload or close it.</p>${btn('Describe what happened','describe','btn light')}</div>`;
+ return heading(demo?'Your bank charges you for being late. <em>Today you send them a bill.</em>':'Compensation overview',toggle)+
  `<section class="hero"><img class="scene" src="./scene.svg" alt=""><div class="hero-body">
  <div class="hero-label">Estimated compensation ${btn(icon('info'),'estimate','','aria-label="About this estimate"')}</div>
  <div class="total ${summary.length>12?'lead':''}" aria-live="polite">${summary}</div>
  <div class="meta">${icon('date')}<span>As of ${date(through)}</span><b></b><span>${dataTitle}</span></div>${heroButton}
- </div></section>
+ </div></section>${demo?bill(list,skipped,through,tourPage):''}
  <div class="section"><h2>${demo?'Demo cases':'My cases'} ${list.length?`<span class="count">${list.length}</span>`:''}</h2>${tools}</div>`+
- (list.length||pending?`<div class="grid">${list.map((c,i)=>card(c,i,demo,through)).join('')}${skipped.map(missing).join('')}</div>`:`<div class="panel empty">${mark('paper','blue')}<h3>Check a bank delay</h3><p>Add dates by hand or describe what happened. Your cases stay in this tab until you reload or close it.</p>${btn('Describe what happened','describe','btn light')}</div>`)+msg;
+ cases+msg;
 }
 function rules(){
  const items=[
@@ -185,9 +216,11 @@ function render(tourPage){
  const page=['#rules','#activity'].includes(route)?route:'#overview';
  document.querySelectorAll('nav a').forEach(a=>{const on=a.hash===page;a.classList.toggle('active',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  main.innerHTML=page==='#rules'?rules():page==='#activity'?historyView():overview(tourPage);
+ // The stamp lands only on the first drawing after a check.
+ if(page==='#overview')thump=false;
 }
 window.addEventListener('pagehide',()=>{
- provider=null;personal=[];verified=[];queue=[];report=null;activity=[];reviewedOn=null;
+ provider=null;personal=[];verified=[];queue=[];report=null;activity=[];reviewedOn=null;live=null;flipped=false;
  if(dialog.open)close();
  render();
 });
@@ -221,7 +254,12 @@ function scenarioView(){
  form.oninput=e=>{if(e.target.type==='text'){e.target.value=e.target.value.toUpperCase();sc.value='custom';describe()}};
  describe();
 }
-function consent({name,origin,cases}){
+async function consent({bank,name,origin,cases}){
+ // Let the last record land on the bill, then let this bank knock.
+ await printing;
+ if(live){live.banks[bank]='knock';showBank(bank,'knock')}
+ await pause(700);
+ if(!busy)return false;
  return new Promise(resolve=>{
   answerConsent=resolve;
   open('Allow '+safe(name)+'?',`<p>Owed will load this fictional bank’s agent in your browser for one check.</p>
@@ -229,11 +267,32 @@ function consent({name,origin,cases}){
   ${facts(cases.map(k=>[kinds[k][1],refs[k+'_ref']]))}
   <p>Only the displayed references go to this bank. ${provider?'Your selected model receives the agent instructions.':funded?'The free model receives the agent instructions.':'This check uses local routing without an external model.'} No personal cases or API keys go to the bank.</p>
   ${steps(btn('Decline','decline'),btn(icon('shield')+'Allow once','allow','btn primary'))}`);
+  dialog.dataset.bank=bank;
  });
 }
 async function bankCheck(requestDraft=false){
  if(busy)return;
- verified=[];report=null;busy=true;reviewedOn=today();render();
+ verified=[];report=null;busy=true;reviewedOn=today();flipped=false;
+ live={banks:{one:'waiting',two:'waiting'},lines:[],total:0};printing=Promise.resolve();
+ render();
+ $('.bill-stage')?.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'});
+ const move=(bank,state)=>{if(live){live.banks[bank]=state;showBank(bank,state)}};
+ // Lines print one after another, in the order their records arrive.
+ const print=(line,sealed)=>{
+  const run=live;
+  if(!run)return;
+  run.lines.push(line);addLine(line);
+  printing=printing.then(async()=>{
+   if(sealed){await flySlip(line.bank);move(line.bank,'shown')}
+   run.total=await printLine(line,run.total);
+  }).catch(()=>{line.shown=true});
+ };
+ const onRecord=(kind,row)=>{
+  try{
+   const [record]=fromBank({[kind+'_record']:row},refs);
+   print({...billLine({record,...calculate(record,reviewedOn)},reviewedOn),shown:false},true);
+  }catch{/* A record that cannot be read is left off the bill. */}
+ };
  await routerReady;
  log('Bank check started',provider?'Custom model':funded?'Free model':'Local tool routing');
  const messages={consent:'Permission requested',approved:'One check approved',declined:'Permission declined',reading:'Checking records',found:'Record received','not-found':'No matching record',unavailable:'Record unavailable',calculating:'Calculating compensation',done:'Review complete'};
@@ -246,13 +305,16 @@ async function bankCheck(requestDraft=false){
     }
     return letters;
   }:undefined;
-  const result=await queryBanks({refs,provider,consent,draftComplaint,onEvent:e=>{
+  const result=await queryBanks({refs,provider,consent,draftComplaint,onRecord,onEvent:e=>{
     if(messages[e.type])log(messages[e.type],[bankNames[e.bank],kinds[e.case]?.[1]].filter(Boolean).join(' · ')||'In this browser');
+    if(e.type==='approved')move(e.bank,'sending');
+    if(['declined','not-found','unavailable'].includes(e.type)){move(e.bank,e.type);print({...gapLine(e.case,e.type),shown:false},false)}
     if(location.hash==='#activity')render();
   },calculate:rows=>{
     const results=fromBank(rows,refs).map(r=>calculate(r,reviewedOn));
     return results.length+' records reviewed. See the local breakdown for eligibility, estimates and next steps.';
   }});
+  await printing;
   report=result;
   if(result.draftText)log('Private drafts prepared',Object.keys(result.draftText).length+' eligible cases · Open a breakdown to review');
   if(result.explanation)log('Model summary',result.explanation);
@@ -268,7 +330,8 @@ async function bankCheck(requestDraft=false){
    toast(reason);log(reason,'No estimate from this request');
  }finally{
   if(answerConsent)close();
-  busy=false;render();
+  await printing;
+  busy=false;live=null;thump=true;render();
  }
 }
 function showDetail(){
@@ -305,7 +368,7 @@ I am writing about ${event} on ${date(r.date)}. My reference is [insert referenc
 
 ${r.resolved?'The case was resolved on '+date(r.resolved)+'. ':r.resolutionKnown===false?'':'I have no record of resolution as of '+date(day)+'. '}${amount}
 
-RBI reference: ${{merchant:'Circular of 20 September 2019 on failed transactions, annex row 4(b)',transfer:'Circular of 20 September 2019 on failed transactions, annex row 4(a)',papers:'Responsible Business Conduct Directions 2025, paragraphs 354 to 360',card:'Credit Cards and Debit Cards Directions 2025, paragraph 19',report:'Credit Information Reporting Directions 2025, paragraph 35'}[r.type]}, ${c.source}
+RBI reference: ${RULE_NAMES[r.type]}, ${c.source}
 
 Please acknowledge this ${unknown?'request':'complaint'} and provide a tracking number and a written response.
 
@@ -396,6 +459,10 @@ document.addEventListener('click',async e=>{
   ${end('Update estimate',btn('Back','detail'))}</form>`);break;
  case 'allow':case 'decline':answerConsent?.(action==='allow');answerConsent=null;close();break;
  case 'close':close();break;
+ case 'flip':flipped=!flipped;turnBill(flipped);break;
+ case 'billcopy':
+   try{await navigator.clipboard.writeText($('.bill-letter').textContent);trigger.textContent='Copied'}catch{toast('Select the letter and copy it with your device.')}
+   break;
  case 'reset':provider=null;log('Default routing enabled','Own model removed from this tab');close();render();toast('Default routing enabled.');break;
  case 'personal':case 'demo':mode=action;render();break;
  case 'activity':case 'overview':close();location.hash=action;break;
@@ -423,7 +490,7 @@ document.addEventListener('click',async e=>{
  <li><strong>Try your own dates.</strong> My cases works locally without a bank connection. Estimates are for guidance, with no guarantees or automatic filing.</li></ol>
  ${steps(btn('Privacy & data','privacy'),btn('Start guided tour','tour','btn primary',busy?'disabled':''))}`);break;
  case 'estimate':
-  open('About this estimate',`<p>Owed counts calendar days beyond each RBI deadline. The calculation ends on the resolution date or at the end of the displayed date. It deducts compensation already received.</p><p>Cases with missing evidence are excluded. No principal or purchase refunds are included.</p>${sample()?`<p>${report?'Only available fictional records contribute. LOAN-3001 assumes bank responsibility.':'Choose Load sample case to request the selected records.'}</p>`:''}<a class="link" href="#rules">Read the RBI rules</a>`);break;
+  open('About this estimate',`<p>Owed counts calendar days beyond each RBI deadline. The calculation ends on the resolution date or at the end of the displayed date. It deducts compensation already received.</p><p>Cases with missing evidence are excluded. No principal or purchase refunds are included.</p>${sample()?`<p>${report?'Only available fictional records contribute. LOAN-3001 assumes bank responsibility.':'Choose “Check what they owe me” to request the selected records.'}</p>`:''}<a class="link" href="#rules">Read the RBI rules</a>`);break;
  case 'privacy':
   open('Privacy & data',`<p><strong>My cases.</strong> Your dates, drafts and local case descriptions stay in this browser tab and clear on reload. Enter no account numbers, PINs, passwords or real identifiers.</p>
  <p><strong>Demo cases.</strong> Owed asks for permission before loading each bank’s network. Each approved bank receives only its own fictional references. Like any website request, this can reveal connection information such as your IP address to the host.</p>

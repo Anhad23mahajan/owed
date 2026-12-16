@@ -126,7 +126,7 @@ Cloudflare can block some automatic tools that a browser would pass. The check a
 Use a new private window. Then repeat the main path on a phone.
 
 1. Open the desk. The page shows "Check bank delays" and the two sample cases.
-2. Choose **Load sample case**. A card asks to allow Demo Bank One. Choose **Allow once**. A second card asks for Demo Bank Two. Choose **Allow once**.
+2. Choose **Check what they owe me**. A card asks to allow Demo Bank One. Choose **Allow once**. A second card asks for Demo Bank Two. Choose **Allow once**.
 3. The total shows **₹50,400**, with two records checked.
 4. Choose **View breakdown** on each case. The rule, the deadline and the next step appear.
 5. Choose **Check again** and **Decline** for Bank Two. Only **₹400** remains. Decline both and no estimate appears.

@@ -2,7 +2,7 @@ import {DeskEngine, routing} from './agents.js';
 import {BANKS, CHECK, problem, selectCases} from './case-protocol.js';
 import {openCalculation} from './site-actions.js';
 
-function createReview({refs, calculate, draftComplaint, onEvent}, signal) {
+function createReview({refs, calculate, draftComplaint, onEvent, onRecord}, signal) {
   const selected = selectCases(refs);
   const banks = BANKS.map(b => ({...b, cases: selected.filter(c => c.bank === b.bank).map(c => c.kind)}))
     .filter(b => b.cases.length);
@@ -21,7 +21,10 @@ function createReview({refs, calculate, draftComplaint, onEvent}, signal) {
       if (signal.aborted || this.statuses[kind]) return;
       this.statuses[kind] = status;
       if (code) this.errors[kind] = code;
-      this.emit({type: status, bank: selected.find(c => c.kind === kind).bank, case: kind, ...(code && {code})});
+      const item = selected.find(c => c.kind === kind);
+      this.emit({type: status, bank: item.bank, case: kind, ...(code && {code})});
+      // The page draws an accepted record as it arrives. Events never carry record fields.
+      if (status === 'found' && !signal.aborted) onRecord?.(kind, structuredClone(this.pending[item.record]));
     },
     finish(records) {
       // A failed final model response must not calculate twice.
@@ -56,9 +59,9 @@ function deadline(timeoutMs) {
   };
 }
 
-export async function queryBanks({refs, consent, onEvent, calculate, provider, draftComplaint, timeoutMs = 90000}) {
+export async function queryBanks({refs, consent, onEvent, onRecord, calculate, provider, draftComplaint, timeoutMs = 90000}) {
   const controller = new AbortController();
-  const review = createReview({refs, calculate, onEvent, draftComplaint}, controller.signal);
+  const review = createReview({refs, calculate, onEvent, onRecord, draftComplaint}, controller.signal);
   const route = routing(provider);
   const engine = new DeskEngine(review, route);
   const task = openCalculation(review);

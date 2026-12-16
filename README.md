@@ -23,7 +23,7 @@ npm test
 npm run dev
 ```
 
-Open http://127.0.0.1:8080/ and choose **Load sample case**. [START-HERE.md](START-HERE.md) explains every step.
+Open http://127.0.0.1:8080/ and choose **Check what they owe me**. [START-HERE.md](START-HERE.md) explains every step.
 
 ## What is in each folder
 
