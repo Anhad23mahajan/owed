@@ -48,6 +48,16 @@ The calculator is one file, owed/rules.js. It uses calendar dates in India and w
 
 Out of the box the agents follow a built-in script in the browser, so there is no account and no key to set up. The permission cards, bank requests, record reads and calculation all run for real, and only the choice of the next tool is scripted. A visitor can paste an OpenAI-compatible key in the settings and a real model makes that choice instead. We wrote more than 130 automated tests, including 27 dated cases.
 
+### How Owed follows the open agentic web specification
+
+Owed follows the organisers' minimum viable specification, tenet by tenet.
+
+- **A common description of the agents (section 2).** Each site's agents are described in a JSON network file, built from a human-readable HOCON source with the organisers' build tool. The file lists the agents, their instructions and the tools they can call, and it names the private fields that may travel between sites.
+- **Browser execution and site composition (section 3).** The agents run inside the visitor's tab on the organisers' open source runtime, with no server code. Each site publishes the minimum public files over HTTPS with CORS: `agent-manifest.json`, its network file, `links.json`, `agent-mcp.json` and the `.well-known/nsdeploy` files. The desk lists the two banks by their network addresses and loads a bank's agent only after the visitor allows it. Each bank's bridge page answers read-only calls from the Owed desk's address only.
+- **Pluggable inference (section 4).** The visitor chooses the model. Out of the box a built-in script needs no key, and with their own key a real model runs the same agents. The key stays in the tab and goes only to the provider they chose, so the site host pays for no model calls.
+- **Security and privacy (section 5).** A record travels between sites as private context and stays out of the model's prompt. The desk counts a returned record only after checking its fields, types and dates.
+- **Checked (section 6).** On 17 December 2026 all three live sites passed the organisers' Stage 1 conformance check.
+
 ### Challenges we ran into
 
 Keeping private details out of the model's prompt was the hardest part. The runtime gives every tool in a round the same snapshot of private context, so loading, bank reads and calculating had to happen in separate rounds.
@@ -136,6 +146,6 @@ The repository is public at https://github.com/Anhad23mahajan/owed.
 ## What was entered in the Devpost draft (17 December 2026)
 
 - Project name: Owed. Elevator pitch (Devpost allows 200 characters, not 60): "See what your bank may owe you when it is late. Owed adds up RBI delay compensation, asking each demo bank site for its record only when you say yes."
-- Project details: the story (the About sections above, then "How to test it in two minutes", "Good to know" and "Third-party material"), the 11 Built with tags, six Try it out links (the desk, both banks, the desk's network file and manifest, and the public repository), the eight pictures in order with captions, and picture 1 as the thumbnail. The video link is empty, and Devpost requires it.
+- Project details: the story (the About sections above, including "How Owed follows the open agentic web specification", then "How to test it in two minutes", "Good to know" and "Third-party material"), the 11 Built with tags, six Try it out links (the desk, both banks, the desk's network file and manifest, and the public repository), the eight pictures in order with captions, and picture 1 as the thumbnail. The video link is empty, and Devpost requires it.
 - Additional info: public site https://owed-desk.pages.dev, picture 1 as the required screenshot, Demo Bank One as the additional service with both banks described, and the Cognizant, Mozilla or AWS employee box left unchecked.
 - Not entered: the video link, the Terms box and the Submit button.
