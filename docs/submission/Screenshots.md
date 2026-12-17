@@ -2,7 +2,7 @@
 
 Eight pictures: seven on a desktop at 1280 by 720 pixels and one on a phone at 390 by 844 pixels. Upload them in the order below.
 
-Ready-made pictures, taken on 17 December 2026 from a local copy of the same code, are in the folder `screenshots\devpost`. **Retake picture 2 from the live site after uploading, because it shows the bank's address.** To retake them, use the steps below on the live addresses: https://owed-desk.pages.dev, https://owed-bank-one.pages.dev and https://owed-bank-two.pages.dev.
+Ready-made pictures are in the folder `screenshots\devpost`. They were taken on 17 December 2026 from a local copy of the same code, except picture 2. Picture 2 shows the bank's web address, so it was retaken from the live desk after the upload and shows https://owed-bank-one.pages.dev. To retake any of them, use the steps below on the live addresses: https://owed-desk.pages.dev, https://owed-bank-one.pages.dev and https://owed-bank-two.pages.dev.
 
 The other pictures in the `screenshots` folder were made by the browser test on local addresses. Use the ones in `screenshots\devpost` for Devpost.
 
