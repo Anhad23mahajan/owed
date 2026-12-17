@@ -35,13 +35,13 @@ The organisers' page check (`conformance/check_site.mjs`, on a branch of their r
 
 ## Addendum · 17 December 2026: fixes after two flaw hunts
 
-Two independent flaw hunts led to fixes: a way to end a check, clearer errors, a story-reader agent for Describe a delay, ATM and IMPS cases, a bill for My cases, framing and cache headers and many smaller items. All tests pass, `check:spec` passes, the browser test passes all seven groups, and the organisers' Stage 1 check (their main branch, commit `295c757`) passes on all three local sites with only the https warning. A bank check with a real model (Gemini 3.5 Flash-Lite) worked on the local copy before the latest changes. The latest changes have not been run with a real model yet.
+Two independent flaw hunts led to fixes: a way to end a check, clearer errors, a story-reader agent for Describe a delay, ATM and IMPS cases, a bill for My cases, framing and cache headers and many smaller items. All tests pass, `check:spec` passes, the browser test passes all seven groups, and the organisers' Stage 1 check (their main branch, commit `295c757`) passes on all three local sites with only the https warning. A bank check with a real model (Gemini 3.5 Flash-Lite) worked on the local copy before the latest changes. After the upload, a bank check and Describe a delay with a real model (Gemini 3.5 Flash-Lite) worked on the live desk.
 
 ## Still to verify
 
 Done on 16 December: the team repository, the three Cloudflare Pages deployments and the Stage 1 check on the live addresses. An independent check against the RBI texts also led to two fixes: national holidays are no longer counted as card working days, and the earliest Ombudsman filing date after a late reply was corrected.
 
-1. On the live desk, run one bank check and one Describe a delay with a real model key.
-2. Test on a physical phone and in Microsoft Edge.
-3. Record the demo video, then run the organisers' latest Stage 1 check again just before submitting, because it is still changing.
-4. Keep the three sites free and working until judging ends (19 January 2027).
+Done on 17 December, after the upload: every file on the three live sites matched the build byte for byte and the headers matched. The organisers' partner check and Stage 1 check (commit `295c757`) passed on all three live addresses, and a scripted browser run of the main paths against the live desk passed. The team ran a bank check and Describe a delay with a real model on the live desk, and tried the live sites by hand on a real phone and in Microsoft Edge. All of it worked.
+
+1. Record the demo video, then run the organisers' latest Stage 1 check again just before submitting, because it is still changing.
+2. Keep the three sites free and working until judging ends (19 January 2027).

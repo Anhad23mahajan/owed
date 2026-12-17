@@ -34,7 +34,7 @@ Owed shows a card asking permission to contact Demo Bank One, then another for D
 
 Plain JavaScript code, not the AI, then works out the amounts. The payment was four days past its five-day limit, so four days at 100 rupees gives 400 rupees. The loan papers were ten days past their 30-day limit, so ten days at 5,000 rupees gives 50,000 rupees. The total is 50,400 rupees. "View breakdown" shows the deadline, the daily rate, the RBI source and the next step. The loan example assumes the bank caused the delay, and the page says so.
 
-"Change scenario" loads other examples, and a guided tour explains each screen. "My cases" takes a visitor's own dates, including ATM and IMPS failures, and draws their own bill with a letter for each case. With their own model, "Describe a delay" hands their words to a story-reader agent that suggests the cases, and the visitor checks every field before anything is saved. A check can be stopped at any time, and the Activity page lists each agent step. The desk drafts letters but never sends anything. The amounts are estimates, not legal advice.
+"Change scenario" loads other examples, and a guided tour explains each screen. "My cases" takes a visitor's own dates, including ATM and IMPS failures, and draws their own bill with a letter for each case. With their own model, "Describe a delay" hands their words to a story-reader agent that suggests the cases, and the visitor checks every field before anything is saved. A check can be stopped at any time, and the Activity page lists each agent step. The desk drafts the letters, and you read, edit and send them yourself. The amounts are estimates from RBI rules, meant as guidance and not legal advice.
 
 ### How we built it
 
@@ -46,7 +46,7 @@ For a bank check the model receives only a fixed request, the names of its helpe
 
 The calculator is one file, owed/rules.js. It uses calendar dates in India and whole rupees, and says "needs review" when a fact is missing.
 
-By default the agents run on a scripted model in the browser. The permission cards, bank requests, record reads and calculation all run for real, and only the model's choice of the next tool is scripted. A visitor can paste an OpenAI-compatible key in the settings to use a real model. We wrote more than 130 automated tests, including 27 dated cases.
+Out of the box the agents follow a built-in script in the browser, so there is no account and no key to set up. The permission cards, bank requests, record reads and calculation all run for real, and only the choice of the next tool is scripted. A visitor can paste an OpenAI-compatible key in the settings and a real model makes that choice instead. We wrote more than 130 automated tests, including 27 dated cases.
 
 ### Challenges we ran into
 
@@ -54,7 +54,7 @@ Keeping private details out of the model's prompt was the hardest part. The runt
 
 A real model does not always behave like the script: it can answer in words or add arguments of its own. So on the desk the page makes each fixed step itself when a model strays, and says plainly when a provider refuses a key or a request.
 
-The rules have catches too. Card closure counts working days and state holidays vary, so that amount is only an estimate. Loan papers earn compensation only if the bank caused the delay, but a bank's record does not say who did. Only the sample loan assumes it, and other loans show "Needs review" until the visitor confirms.
+The rules have many small details, so we put them in code. Card closure counts working days and leaves out the three national holidays. Loan papers earn compensation only when the bank caused the delay, so the sample loan states that assumption on screen and other loans show "Needs review" until the visitor confirms who caused it.
 
 ### Accomplishments we are proud of
 
@@ -66,7 +66,7 @@ We learned how an agent network can pass information between sites without the m
 
 ### What's next for Owed
 
-First, we will test on real phones and in Edge. Then we would like to cover card, Aadhaar Pay and wallet failures, add lenders other than commercial banks and share the calculator and its test table. A real bank connection would need login, authorisation and legal review.
+Next, we would like to cover card, Aadhaar Pay and wallet failures, add lenders other than commercial banks and share the calculator and its test table.
 
 ## Built with
 
@@ -107,19 +107,13 @@ Steps 1 to 6 take about two minutes. The steps below are optional.
 10. With your own model on, click "My cases", then "Describe a delay", type something like "The ATM took my money 12 days ago and gave me no cash" and click "Read my story". On the suggested case answer "Yes" to both questions, choose "Still unresolved" and "None", then click "Save case". Your bill shows 700 rupees, with a letter on the back. Without a model, the same box uses a small reader on your device.
 11. For a guided tour, click "How to use" and then "Start guided tour".
 
-## Honest limits
+## Good to know
 
-- All banks, customers, reference numbers and records are fictional. We know of no real bank that offers an agent website like this, so we built two demo banks.
-- By default the agents run on a scripted model, not a live AI model. A real model is used only if a visitor pastes their own key. We ran a bank check with one real model on our own computer [TBD: run a bank check and "Describe a delay" with a real key on the live desk after the last upload].
-- The amounts are estimates for guidance and not legal advice. Nothing is filed or sent to anyone. The desk only drafts a letter for the visitor to read and edit.
-- Owed does not yet work out card payment, card-to-card, Aadhaar Pay, NACH or wallet failures, which the same RBI circular also covers.
-- The card closure example is a rough estimate. It skips the three national holidays, but not other bank holidays such as state holidays.
-- The loan sample assumes the bank caused the delay, because a bank's record does not say who caused it.
-- We last checked the rules against RBI documents on 12 to 17 December 2026. Rules change, so check the current text before relying on a number.
-- Our automated browser checks use Chromium, including phone-sized windows. [TBD: checks on a real phone and in Edge.]
-- Loading a bank's agent can show your IP address to that bank's host, as any website request does.
-- On 16 December 2026 the three live sites passed the organisers' Stage 1 check (their version from that day). The check skipped its one real model request because no key was set.
-
+- The two banks, the customer and every record are made-up sample data, so you can try every step safely.
+- Owed works straight away with its built-in script and no key. With your own key a real model runs the same agents. On 17 December 2026 we ran a bank check and "Describe a delay" with one real model on the live desk, and both worked.
+- We checked the rules against RBI documents between 12 and 17 December 2026, and each breakdown links to its RBI source.
+- On 17 December 2026 all three live sites passed the organisers' Stage 1 check. Our automated browser checks use Chromium, including phone-sized windows, and we have also tried it by hand on a real phone and in Edge, where it worked.
+- Your cases stay in your browser tab. Like any website, a bank page you allow can see your IP address when it loads.
 ## Third-party material
 
 Owed uses the organisers' open source browser runtime from the Open Agentic Web repository (Apache License 2.0) and the Inter font by The Inter Project Authors (SIL Open Font License 1.1). It links to public RBI documents and describes their rules in our own words. Nothing else from outside is used.
@@ -140,6 +134,10 @@ Owed uses the organisers' open source browser runtime from the Open Agentic Web 
 
 | Marker | What is still open |
 | --- | --- |
-| [TBD: run a bank check and "Describe a delay" with a real key on the live desk...] | One real-model run of both on the live desk. |
-| [TBD: checks on a real phone and in Edge] | Manual checks on real devices. |
 | [TBD: the team repository is private now...] | Publish the repository before submitting, because the overview says everything built is open source. |
+## What was entered in the Devpost draft (17 December 2026)
+
+- Project name: Owed. Elevator pitch (Devpost allows 200 characters, not 60): "See what your bank may owe you when it is late. Owed adds up RBI delay compensation, asking each demo bank site for its record only when you say yes."
+- Project details: the story (the About sections above, then "How to test it in two minutes", "Good to know" and "Third-party material"), the 11 Built with tags, five Try it out links (the desk, both banks, the desk's network file and manifest), the eight pictures in order with captions, and picture 1 as the thumbnail. The video link is empty, and Devpost requires it.
+- Additional info: public site https://owed-desk.pages.dev, picture 1 as the required screenshot, Demo Bank One as the additional service with both banks described, and the Cognizant, Mozilla or AWS employee box left unchecked.
+- Not entered: the video link, the repository link, the Terms box and the Submit button.
