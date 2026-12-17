@@ -84,7 +84,7 @@ The sites themselves use plain JavaScript modules, HTML, CSS and SVG, with the o
 | Demo Bank One (fictional) | https://owed-bank-one.pages.dev |
 | Demo Bank Two (fictional) | https://owed-bank-two.pages.dev |
 | Demo video on YouTube | {{VIDEO_URL}} |
-| Source code | {{REPO_URL}} [TBD: the team repository is private now. Publish it, or a fresh copy, before submitting.] |
+| Source code | https://github.com/Anhad23mahajan/owed |
 | Agent network file of the desk | https://owed-desk.pages.dev/owed_desk.network.json |
 | Agent manifest of the desk | https://owed-desk.pages.dev/agent-manifest.json |
 
@@ -130,14 +130,12 @@ Owed uses the organisers' open source browser runtime from the Open Agentic Web 
 | Placeholder | What to put there |
 | --- | --- |
 | {{VIDEO_URL}} | Public YouTube address of the demo video |
-| {{REPO_URL}} | Public repository, if the team decides to publish one |
 
-| Marker | What is still open |
-| --- | --- |
-| [TBD: the team repository is private now...] | Publish the repository before submitting, because the overview says everything built is open source. |
+The repository is public at https://github.com/Anhad23mahajan/owed.
+
 ## What was entered in the Devpost draft (17 December 2026)
 
 - Project name: Owed. Elevator pitch (Devpost allows 200 characters, not 60): "See what your bank may owe you when it is late. Owed adds up RBI delay compensation, asking each demo bank site for its record only when you say yes."
-- Project details: the story (the About sections above, then "How to test it in two minutes", "Good to know" and "Third-party material"), the 11 Built with tags, five Try it out links (the desk, both banks, the desk's network file and manifest), the eight pictures in order with captions, and picture 1 as the thumbnail. The video link is empty, and Devpost requires it.
+- Project details: the story (the About sections above, then "How to test it in two minutes", "Good to know" and "Third-party material"), the 11 Built with tags, six Try it out links (the desk, both banks, the desk's network file and manifest, and the public repository), the eight pictures in order with captions, and picture 1 as the thumbnail. The video link is empty, and Devpost requires it.
 - Additional info: public site https://owed-desk.pages.dev, picture 1 as the required screenshot, Demo Bank One as the additional service with both banks described, and the Cognizant, Mozilla or AWS employee box left unchecked.
-- Not entered: the video link, the repository link, the Terms box and the Submit button.
+- Not entered: the video link, the Terms box and the Submit button.

@@ -1,10 +1,10 @@
 # What the team can share with the community
 
-The challenge rules say that extra tools or services built while making the project, and shared with the community, may be described and linked in the submission, and that they can count under Potential Impact. Below are five things that already exist in the repository and are ready to share. Nothing is published yet: they go live when the repository is public and the team opens the pull request.
+The challenge rules say that extra tools or services built while making the project, and shared with the community, may be described and linked in the submission, and that they can count under Potential Impact. Below are five things that already exist in the repository and are ready to share. The repository is public now, and they go live when the team shares them and opens the pull request.
 
 For each item the text says what exists now, why it may help, what to do before sharing it, and how to describe it. The effort levels (small or medium) are our own guesses.
 
-Whatever is shared needs a public home. That means a public repository at {{REPO_URL}} [TBD: make the repository, or a fresh copy of it, public]. Our own code is under the MIT License (`LICENSE`). The organisers' runtime is under its own Apache 2.0 licence, and the project README says to keep the bundled licences. So link to the organisers' repository for the runtime, or copy it only together with its licence file.
+Whatever is shared needs a public home. That is the public repository at https://github.com/Anhad23mahajan/owed. Our own code is under the MIT License (`LICENSE`). The organisers' runtime is under its own Apache 2.0 licence, and the project README says to keep the bundled licences. So link to the organisers' repository for the runtime, or copy it only together with its licence file.
 
 If time is short, do items 1 and 2 only. They need no change to our code.
 
@@ -74,7 +74,7 @@ A later version of the desk could share the calculator as a read-only action tha
 
 ## A paragraph for the Devpost form, once the items exist
 
-We also built some parts for others to reuse. The delay-compensation calculator and its 27-case test table are at {{REPO_URL}} [TBD], together with a short guide to the three-site test setup. The calculator covers seven RBI delay rules and the 27-case table checks the dated deadlines for five of them, as we read them on 12 to 17 December 2026. Amounts are estimates for guidance, not legal advice.
+We also built some parts for others to reuse. The delay-compensation calculator and its 27-case test table are at https://github.com/Anhad23mahajan/owed, together with a short guide to the three-site test setup. The calculator covers seven RBI delay rules and the 27-case table checks the dated deadlines for five of them, as we read them on 12 to 17 December 2026. Amounts are estimates for guidance, not legal advice.
 
 ## Draft entries for the organisers' community directory
 
