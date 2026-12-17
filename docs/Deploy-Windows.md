@@ -163,7 +163,7 @@ If it says `A different build/ already exists. Move it aside before staging.`, a
 Rename-Item build build-old
 ```
 
-Count the files in each staged folder. On 16 December 2026 the counts were 66, 62 and 62. The largest file was 1.5 MB. The limits are 20,000 files and 25 MiB per file on the free plan [https://developers.cloudflare.com/pages/platform/limits/].
+Count the files in each staged folder. On 17 December 2026 the counts were 69, 63 and 63. The largest file was 1.5 MB. The limits are 20,000 files and 25 MiB per file on the free plan [https://developers.cloudflare.com/pages/platform/limits/].
 
 ```powershell
 foreach ($s in 'owed','bank-one','bank-two') { '{0,-9} {1} files' -f $s, @(Get-ChildItem "build\$s" -Recurse -Force -File).Count }
@@ -317,7 +317,7 @@ Do not edit the files in `owed`, `bank-one` or `bank-two`. They keep the planned
 npm.cmd test
 ```
 
-With the planned names every test passes (112 tests on 16 December 2026). If you changed the **desk** address, expect exactly **three** failures and the rest passing (109). If only a bank address changed, all tests pass. The three are:
+With the planned names every test passes (137 tests on 17 December 2026). If you changed the **desk** address, expect exactly **three** failures and the rest passing (134). If only a bank address changed, all tests pass. The three are:
 
 - Publisher-funded simulated streams execute the full private flow
 - The standard two-record sample fits a single Worker minute budget

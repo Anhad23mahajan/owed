@@ -10,14 +10,15 @@ export const bank = {
         'PAY-1001': 'Shop payment',
         'PAY-1002': 'Late reversal',
         'PAY-1003': 'Partly compensated',
-        'PAY-1004': 'Person transfer'
+        'PAY-1004': 'Money sent to you'
       },
-      status: r => r.reversed_on ? 'Reversed' : 'Awaiting reversal',
+      // PAY-1004 is money another person sent to the customer, so it reads from the receiver's side.
+      status: r => r.reversed_on ? 'Reversed' : r.kind === 'upi_person' ? 'Not yet credited' : 'Awaiting reversal',
       rows: r => [
-        ['Payment type', r.kind === 'upi_person' ? 'To a person' : 'To a shop'],
-        ['Amount debited', inr(r.amount_inr)],
-        ['Debited on', dateLabel(r.debited_on)],
-        ['Reversed on', dateLabel(r.reversed_on)],
+        ['Payment type', r.kind === 'upi_person' ? 'From a person, to you' : 'To a shop'],
+        [r.kind === 'upi_person' ? 'Amount sent to you' : 'Amount debited', inr(r.amount_inr)],
+        [r.kind === 'upi_person' ? 'Sent on' : 'Debited on', dateLabel(r.debited_on)],
+        [r.kind === 'upi_person' ? 'Credited or returned on' : 'Reversed on', dateLabel(r.reversed_on)],
         ['Compensation paid', inr(r.compensation_paid_inr)]
       ]
     },

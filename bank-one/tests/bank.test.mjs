@@ -54,7 +54,10 @@ test('bank publication has a closed peer policy and public discovery files', () 
     assert.ok(headers.includes('/' + path + '\n  Access-Control-Allow-Origin: *'));
   }
   assert.equal((headers.match(/Access-Control-Allow-Origin/g) || []).length, 6);
-  assert.doesNotMatch(headers, /X-Frame-Options|frame-ancestors/);
+  // The statement page may not be framed. The desk frames the bridge, so it must stay open.
+  const rules = headers.split(/\r?\n(?=\/)/);
+  const blocking = rules.filter(rule => /X-Frame-Options|frame-ancestors/.test(rule)).map(rule => rule.split(/\r?\n/)[0]);
+  assert.deepEqual(blocking, ['/', '/index.html']);
 });
 
 for (const { kind, action, samples } of bank.sections) {

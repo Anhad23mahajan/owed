@@ -58,7 +58,8 @@ test('dev serves public CORS metadata, frameable bridges, sandbox CSP and no pri
       const res = await get(file);
       assert.equal(res.status, 200);
       assert.equal(res.headers['Access-Control-Allow-Origin'], undefined);
-      assert.equal(res.headers['X-Frame-Options'], undefined);
+      // The page itself cannot be framed; the desk must still be able to frame the bridge.
+      assert.equal(res.headers['X-Frame-Options'], file === '/' ? 'DENY' : undefined);
       assert.equal(res.headers['Cache-Control'], 'no-store');
     }
     const csp = (await get('/runtime/sandbox-worker.js')).headers['Content-Security-Policy'];

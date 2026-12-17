@@ -10,6 +10,12 @@ const dialog = byId('provider');
 const form = dialog.querySelector('form');
 const error = byId('error');
 
+// A password box makes browsers offer to save the key, so mask a text box where CSS can.
+if (CSS.supports('-webkit-text-security', 'disc')) {
+  byId('key').type = 'text';
+  byId('key').classList.add('secret');
+}
+
 let config = null;
 let router = null;
 let siteMode = '';
@@ -47,7 +53,7 @@ function reset() {
   dialog.close();
 }
 
-byId('reset').addEventListener('click', reset);
+byId('use-default').addEventListener('click', reset);
 window.addEventListener('pagehide', reset);
 form.addEventListener('submit', event => {
   event.preventDefault();

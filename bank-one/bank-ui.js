@@ -16,6 +16,12 @@ export function selection() {
   }));
 }
 
+// The desk links here with "#" and the reference it checked.
+function showLinkedSample() {
+  const ref = location.hash.slice(1);
+  if (Object.hasOwn(bank.sections[0].samples, ref)) select.value = ref;
+}
+
 function render() {
   const now = new Date();
   date.dateTime = indianDay(now);
@@ -62,6 +68,7 @@ for (const button of document.querySelectorAll('.copy')) {
 }
 
 select.addEventListener('change', render);
+showLinkedSample();
 render();
 
 // A tab left open across midnight should display the new day's dates.
@@ -71,6 +78,7 @@ export function refreshDate() {
     select.dispatchEvent(new Event('statementchange'));
   }
 }
+window.addEventListener('hashchange', () => { showLinkedSample(); render(); select.dispatchEvent(new Event('statementchange')); });
 window.addEventListener('pageshow', refreshDate);
 document.addEventListener('visibilitychange', refreshDate);
 setInterval(refreshDate, 60_000);

@@ -52,9 +52,8 @@ async function findChecker() {
       return folder;
     } catch { /* try the next place */ }
   }
-  fail('Could not find conformance/check_site.mjs. The checker is not on the main branch of ' +
-    'cognizant-ai-labs/agentic-web yet. Export the branch worktree-conformance-validator next to ' +
-    'this folder (see docs/Post-deploy-checklist.md) or set CONFORMANCE_DIR to its conformance folder.');
+  fail('Could not find conformance/check_site.mjs. Export the main branch of cognizant-ai-labs/agentic-web ' +
+    'next to this folder (see docs/Stage1-Notes.md) or set CONFORMANCE_DIR to its conformance folder.');
 }
 
 async function findChrome() {

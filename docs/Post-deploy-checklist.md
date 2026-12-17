@@ -71,7 +71,7 @@ Each one should end with a line that starts with `OK:`.
 
 ## Step 3. The Stage 1 conformance check on the live addresses
 
-This is the most important check. The organisers' script opens each live page in Chrome. It is on a branch of their repository that was not merged on 16 December, so get a fresh copy first. It may have changed.
+This is the most important check. The organisers' script opens each live page in Chrome. It is on the main branch of their repository. Get a fresh copy first, because it may have changed.
 
 ```powershell
 git -C "$HOME\agentic-web" fetch --prune origin
@@ -79,11 +79,9 @@ git -C "$HOME\agentic-web" fetch --prune origin
 
 ```powershell
 $day = Get-Date -Format "yyyy-MM-dd"
-git -C "$HOME\agentic-web" archive --format=zip --output="$HOME\agentic-web-validator-$day.zip" origin/worktree-conformance-validator
+git -C "$HOME\agentic-web" archive --format=zip --output="$HOME\agentic-web-validator-$day.zip" origin/main conformance skills
 Expand-Archive "$HOME\agentic-web-validator-$day.zip" "$HOME\agentic-web-validator-$day"
 ```
-
-If `git` says the branch does not exist, the organisers have merged it. Use `origin/main` in place of `origin/worktree-conformance-validator`.
 
 Then run it once per site. It takes a minute or two each.
 
@@ -125,7 +123,7 @@ Cloudflare can block some automatic tools that a browser would pass. The check a
 
 Use a new private window. Then repeat the main path on a phone.
 
-1. Open the desk. The page shows "Check bank delays" and the two sample cases.
+1. Open the desk. The page shows "Check bank delays", the two bank cards and an empty bill.
 2. Choose **Check what they owe me**. A card asks to allow Demo Bank One. Choose **Allow once**. A second card asks for Demo Bank Two. Choose **Allow once**.
 3. The total shows **₹50,400**, with two records checked.
 4. Choose **View breakdown** on each case. The rule, the deadline and the next step appear.
@@ -133,6 +131,8 @@ Use a new private window. Then repeat the main path on a phone.
 6. Open the gear (**Agent settings**). The fields appear. Close without typing a key.
 7. Open both bank pages. Each shows its fictional statement. **Run bank agent** says both records were verified.
 8. Open **RBI rules** and follow two of the source links.
+9. Under **My cases**, choose **Describe a delay** and type "The ATM took my money 12 days ago and gave me no cash". The device's reader suggests an ATM case. Answer Yes to both questions, choose "Still unresolved" and "None", then Save case. The bill shows ₹700.
+10. If you have a model key: add it in **Agent settings**, run a check, then **Describe a delay** again. Both should work, and **Activity** lists the agent steps. Reload afterwards to drop the key.
 
 ## Step 6. What a failing result usually means
 

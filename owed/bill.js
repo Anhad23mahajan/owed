@@ -5,6 +5,8 @@
 export const RULE_NAMES = {
   merchant: 'Circular of 20 September 2019 on failed transactions, annex row 4(b)',
   transfer: 'Circular of 20 September 2019 on failed transactions, annex row 4(a)',
+  atm: 'Circular of 20 September 2019 on failed transactions, annex row 1(a)',
+  imps: 'Circular of 20 September 2019 on failed transactions, annex row 3(a)',
   papers: 'Responsible Business Conduct Directions 2025, paragraphs 354 to 360',
   card: 'Credit Cards and Debit Cards Directions 2025, paragraph 19',
   report: 'Credit Information Reporting Directions 2025, paragraph 35'
@@ -14,6 +16,8 @@ export const RULE_NAMES = {
 const TYPES = {
   merchant: ['Your UPI refund is late', 'UPI shop payment', 'Debited', 'due back'],
   transfer: ['Your UPI transfer is late', 'UPI transfer', 'Debited', 'due back'],
+  atm: ['Your ATM money is late', 'ATM cash withdrawal', 'Debited', 'due back'],
+  imps: ['Your IMPS transfer is late', 'IMPS transfer', 'Debited', 'due back'],
   papers: ['Your home papers are late', 'Property documents', 'Loan repaid', 'papers due'],
   card: ['Your card closure is late', 'Credit card closure', 'Closure asked', 'due'],
   report: ['Your credit report fix is late', 'Credit report correction', 'Complaint filed', 'due']
@@ -28,10 +32,23 @@ const STATUS = {
   shown: 'Shown once. Door closed.',
   declined: 'You said no. Nothing was shared.',
   'not-found': 'No record with that reference.',
-  unavailable: 'Could not be reached. Nothing was added.'
+  unavailable: 'Could not be reached. Nothing was added.',
+  model: 'The AI model failed. Nothing was added.',
+  timeout: 'Ran out of time before this bank. Nothing was added.',
+  stopped: 'You stopped the check. Nothing was added.',
+  bankslow: 'Their site took too long. Nothing was added.'
 };
+// A failed model is not the bank's fault, so the bank card says so.
+export const modelFailed = code => code === 'PROVIDER' || code === 'LIMIT';
 
-const SKIPPED = {declined: 'you said no', 'not-found': 'no record found'};
+const SKIPPED = {declined: 'you said no', 'not-found': 'no record found', stopped: 'check stopped'};
+
+// A card closure clock cannot start while dues are unpaid.
+export const notStarted = c => c.record.type === 'card' && c.record.outstandingDues > 0 && c.status === 'ineligible' &&
+  c.record.eligible !== false && c.record.date >= '2022-07-01';
+// Old claims can run into time limits, so say so instead of only adding them up.
+export const OLD_NOTE = 'More than a year old. Time limits may apply, so act soon.';
+export const isOld = (c, day) => c.outstanding !== 0 && Date.parse(day) - Date.parse(c.record.date) > 365 * 86400000;
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, k => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[k]));
 const rupees = n => '₹' + n.toLocaleString('en-IN');
@@ -49,14 +66,17 @@ const working = (days, line) => `${days} day${days === 1 ? '' : 's'} late × ${r
 
 // c is a record with its calculation, as the case cards use it.
 export function lineFor(c, day, side) {
-  const r = c.record, [late, name, first, then] = TYPES[r.type];
-  const state = {paid: 'already compensated', 'on-time': r.resolved ? 'done in time' : 'still within time',
+  const r = c.record;
+  const [late, name, first, then] = r.payee === 'beneficiary'
+    ? ['Money sent to you is late', (r.type === 'imps' ? 'IMPS' : 'UPI') + ' transfer to you', 'Sent', 'due']
+    : TYPES[r.type];
+  const state = notStarted(c) ? 'starts when dues are paid' : {paid: 'already compensated', 'on-time': r.resolved ? 'done in time' : 'still within time',
     ineligible: 'outside this rule', uncertain: 'needs one more fact'}[c.status];
   const on = s => shortDate(s, day);
   return {
     ...side, key: r.id, name, title: state ? `${name}: ${state}` : late,
     detail: `${first} ${on(r.date)}` + (c.dueDate ? `, ${then} ${on(c.dueDate)}` : '') + (r.resolved ? `, done ${on(r.resolved)}` : ''),
-    note: r.id === 'LOAN-3001' ? 'Assumes the bank caused the delay.' : r.type === 'card' ? 'Estimate: other bank holidays may change it.' : '',
+    note: isOld(c, day) ? OLD_NOTE : r.id === 'LOAN-3001' ? 'Assumes the bank caused the delay.' : r.type === 'card' && !notStarted(c) ? 'Estimate: other bank holidays may change it.' : '',
     days: c.status === 'eligible' ? c.daysLate : 0, rate: c.rate, paid: r.paid, amount: c.outstanding,
     rule: RULE_NAMES[r.type]
   };
@@ -92,7 +112,7 @@ Regards,
 function lineHTML(line) {
   return `<div class="bill-line ${line.bank}${line.skipped ? ' skipped' : ''}${line.shown ? '' : ' waiting'}" data-line="${esc(line.key)}">
 <div class="bill-line-top"><span>${esc(line.title)}</span><b class="bill-amount">${line.amount === null ? '—' : rupees(line.amount)}</b></div>
-<div class="bill-detail">${esc(line.bankName)} · ${esc(line.detail)}</div>
+<div class="bill-detail">${line.bankName ? esc(line.bankName) + ' · ' : ''}${esc(line.detail)}</div>
 ${line.days ? `<div class="bill-ticks" aria-hidden="true">${tally(line.days)}</div><div class="bill-working">${working(line.days, line)}</div>` : ''}
 ${line.note ? `<div class="bill-detail">${esc(line.note)}</div>` : ''}</div>`;
 }
@@ -105,9 +125,10 @@ ${side.refs.length ? `<ul>${side.refs.map(([title, ref]) => `<li><span>${title}<
 <a class="link" rel="noreferrer" target="_blank" href="${esc(side.url)}">View statement</a></div></section>`;
 }
 
-export function stageHTML({day, sides, lines, total, note, stamp, letter, flipped}) {
+// sides is null for the visitor's own cases: the bill then stands alone.
+export function stageHTML({day, sides, lines, total, note, stamp, letter, flipped, running, source = 'made-up records'}) {
   const back = flipped && letter;
-  return `<section class="bill-stage" aria-label="Your bill">${bankHTML(sides[0])}
+  return `<section class="bill-stage${sides ? '' : ' solo'}" aria-label="Your bill">${sides ? bankHTML(sides[0]) : ''}
 <div class="bill-wrap"><div class="bill-paper">
 <div class="bill-face front${stamp === 'thump' ? ' shake' : ''}"${back ? ' hidden' : ''}>
 <div class="bill-kicker">BILL TO</div><div class="bill-to">YOUR BANK</div>
@@ -118,14 +139,14 @@ export function stageHTML({day, sides, lines, total, note, stamp, letter, flippe
 <div class="bill-total-row"><span>OWED TO YOU</span><strong class="bill-total">${rupees(total)}</strong></div>
 ${note ? `<p class="bill-detail">${note}</p>` : ''}
 <div class="bill-foot">${stamp ? `<span class="bill-stamp ${stamp}" aria-hidden="true">OWED</span>` : ''}
-<p>Terms and conditions apply. Yours, this time. An estimate from RBI rules on made-up records. Nothing is filed or sent.</p></div>
+<p>Terms and conditions apply. Yours, this time. An estimate from RBI rules on ${source}. Nothing is filed or sent.</p></div>
 </div>
 <div class="bill-face letter"${back ? '' : ' hidden'}><div class="bill-letter">${esc(letter)}</div></div>
 </div>
-<div class="bill-controls">
+<div class="bill-controls">${running ? '<button type="button" class="btn" data-go="stop">End check</button>' : `
 <button type="button" class="btn" data-go="flip"${letter ? '' : ' disabled'}>${back ? 'Turn back to the bill' : 'Turn over: my letter'}</button>
-<button type="button" class="btn" data-go="billcopy"${back ? '' : ' hidden'}>Copy letter</button>
-</div></div>${bankHTML(sides[1])}</section>`;
+<button type="button" class="btn" data-go="billcopy"${back ? '' : ' hidden'}>Copy letter</button>`}
+</div></div>${sides ? bankHTML(sides[1]) : ''}</section>`;
 }
 
 // Changes one bank card while a check is running.
@@ -158,7 +179,7 @@ export async function flySlip(bank) {
   const end = `translate(${b.left - a.left + 40}px, ${b.bottom - a.top - 90}px)`;
   try {
     await slip.animate([{transform: 'none'}, {transform: end + ' rotate(-4deg)', offset: .8}, {transform: end + ' scale(.25)', opacity: 0}],
-      {duration: 900, easing: 'ease-in-out'}).finished;
+      {duration: 600, easing: 'ease-in-out'}).finished;
   } finally {
     slip.remove();
   }
@@ -182,9 +203,9 @@ export async function printLine(line, before) {
     el.querySelector('.bill-working').textContent = working(days, line);
     el.querySelector('.bill-amount').textContent = rupees(value);
     total(before + value);
-    await pause(Math.max(35, Math.min(240, 1300 / steps)));
+    await pause(Math.max(30, Math.min(160, 900 / steps)));
   }
-  await pause(steps ? 150 : 300);
+  await pause(steps ? 100 : 180);
   total(before + (line.amount || 0));
   return before + (line.amount || 0);
 }

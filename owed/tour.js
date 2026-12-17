@@ -169,11 +169,15 @@ export function installTour({render, isBusy}) {
     e.preventDefault();
     show(index+(e.key==='ArrowRight'?1:-1));
   });
+  // Only a press that begins on the backdrop ends the tour, not a drag out of its text.
+  let pressedOutside=false;
+  tour.addEventListener('pointerdown',e=>pressedOutside=e.target===tour);
   tour.addEventListener('click',e=>{
     const action=e.target.closest('[data-tour]')?.dataset.tour;
     if (action==='next') show(index+1);
     else if (action==='back') show(index-1);
-    else if (action==='skip'||action==='close'||e.target===tour) stop();
+    else if (action==='skip'||action==='close'||(e.target===tour&&pressedOutside&&e.detail<2)) stop();
+    pressedOutside=false;
   });
   return {start,stop};
 }

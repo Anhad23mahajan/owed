@@ -33,13 +33,15 @@ All **111 tests** passed across 10 files under Node 24.22.3. Run `npm test` from
 
 The organisers' page check (`conformance/check_site.mjs`, on a branch of their repository) was run on all three sites on Windows 11 with Node 24 and Chrome. As received, the desk and both banks failed `P1 page.runs`, because the page offered no visible key field and no start button the check could find. The settings dialogs now show the key field straight away, the start buttons and key controls carry `data-agent-check` marks, and the runtime copies were updated to the organisers' latest (15 December). All three sites then passed. The one real model request was skipped because no key was set. See [Stage 1 notes](Stage1-Notes.md). Later that day a security review led to a content security policy on the desk, a check that refuses a bank manifest naming its network file or code bundle on another host, fairer counting of IPv6 visitors in the optional Worker and a stricter model summary. The test count rose to 112, all passing. After the last changes the browser test (`scripts/browser_test.py`, with Chrome) passed all seven groups with no console errors and retook the screenshots. It needs `python -X utf8` on Windows so the rupee sign can be printed.
 
+## Addendum · 17 December 2026: fixes after two flaw hunts
+
+Two independent flaw hunts led to fixes: a way to end a check, clearer errors, a story-reader agent for Describe a delay, ATM and IMPS cases, a bill for My cases, framing and cache headers and many smaller items. All tests pass, `check:spec` passes, the browser test passes all seven groups, and the organisers' Stage 1 check (their main branch, commit `295c757`) passes on all three local sites with only the https warning. A bank check with a real model (Gemini 3.5 Flash-Lite) worked on the local copy before the latest changes. The latest changes have not been run with a real model yet.
+
 ## Still to verify
 
 Done on 16 December: the team repository, the three Cloudflare Pages deployments and the Stage 1 check on the live addresses. An independent check against the RBI texts also led to two fixes: national holidays are no longer counted as card working days, and the earliest Ombudsman filing date after a late reply was corrected.
 
-1. Run one check on the live desk with a real model key through Agent settings.
+1. On the live desk, run one bank check and one Describe a delay with a real model key.
 2. Test on a physical phone and in Microsoft Edge.
 3. Record the demo video, then run the organisers' latest Stage 1 check again just before submitting, because it is still changing.
 4. Keep the three sites free and working until judging ends (19 January 2027).
-
-The original team plan and previous review PDFs are background documents. Use the implementation, this report and the current deployment guide for the handoff.

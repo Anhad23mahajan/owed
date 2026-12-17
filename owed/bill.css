@@ -30,6 +30,9 @@
 .bill-empty{margin:0;font-size:.86rem;color:#6b6650}
 .bill-line{margin:0 0 15px;padding-left:10px;border-left:3px solid #0e8f7e}
 .bill-line.two{border-left-color:#7445d8}
+.bill-stage.solo{grid-template-columns:minmax(0,480px);justify-content:center}
+.bill-line.mine{border-left-color:#224de4}
+.bill-line.mine .bill-ticks{color:#224de4}
 .bill-line.waiting{display:none}
 .bill-line.print{animation:bill-print .45s ease}
 .bill-line-top{display:flex;justify-content:space-between;gap:10px;font-size:.95rem;font-weight:700}
@@ -77,6 +80,7 @@ dialog[data-bank=two] .dialog-top h2::before{color:#6a39cc}
   .bill-to{font-size:1.35rem}
   .bill-total{font-size:1.85rem}
   .bill-stamp{font-size:1.6rem}
+  .bill-letter{max-height:none}
 }
 @media(prefers-reduced-motion:reduce){
   .bill-bank[data-state],.bill-face,.bill-face.turn,.bill-face.shake,.bill-line.print,.bill-stamp.thump{animation:none}

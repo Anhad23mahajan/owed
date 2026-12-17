@@ -14,7 +14,7 @@ import { indianDay, lookup as one } from '../bank-one/records.js';
 import { lookup as two } from '../bank-two/records.js';
 import { calculate } from '../owed/rules.js';
 import { fromBank } from '../owed/evidence.js';
-import { queryBanks } from '../owed/case-runner.js';
+import { queryBanks, readStory } from '../owed/case-runner.js';
 import { handle } from '../proxy/worker.mjs';
 
 const desk = 'https://owed-desk.pages.dev';
@@ -26,6 +26,7 @@ const defaults = { payment_ref: 'PAY-1001', loan_ref: 'LOAN-3001' };
 const all = { ...defaults, card_ref: 'CARD-2001', report_ref: 'CR-4001' };
 const byok = { baseUrl: 'https://provider.example/v1', apiKey: crypto.randomUUID(), model: 'test-model' };
 const proxy = 'https://worker.example/v1';
+const google = 'https://generativelanguage.googleapis.com/v1beta/openai';
 const fixtureToken = crypto.randomUUID();
 const privateText = /(?:PAY|LOAN|CARD|CR)-\d{4}|\d{4}-\d\d-\d\d|compensation_paid_inr|debited_on|amount_inr|filed_on|repaid_on|dues_cleared_on|closure_requested_on|papers_lost_or_damaged|upi_shop|upi_person/;
 const actionRef = {
@@ -54,24 +55,24 @@ let state;
 
 function stream(body) {
   // Exercise the full streaming code path, including split function arguments.
-  const call = browserMockCompletion(body.messages, body.tools).toolCalls[0];
+  let calls = browserMockCompletion(body.messages, body.tools).toolCalls;
+  let content = calls.length ? '' : 'Checks complete.';
+  if (calls.length && state.slip) ({ calls, content } = state.slip(calls[0]));
   const packet = (delta, finish_reason = null) =>
     'data: ' + JSON.stringify({ model: body.model, choices: [{ delta, finish_reason }] }) + '\n\n';
-  let text = '';
-  if (call) {
-    const { name, arguments: args } = call.function;
-    text = packet({ tool_calls: [{ index: 0, id: call.id, type: 'function', function: { name, arguments: args[0] } }] })
-         + packet({ tool_calls: [{ index: 0, function: { arguments: args.slice(1) } }] }, 'tool_calls');
-  } else {
-    text = packet({ content: 'Checks complete.' }, 'stop');
-  }
+  let text = content ? packet({ content }) : '';
+  calls.forEach(({ id, function: { name, arguments: args } }, index) => {
+    text += packet({ tool_calls: [{ index, id, type: 'function', function: { name, arguments: args[0] } }] })
+          + packet({ tool_calls: [{ index, function: { arguments: args.slice(1) } }] });
+  });
+  text += packet({}, calls.length ? 'tool_calls' : 'stop');
   return new Response(text + 'data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } });
 }
 
 async function offlineFetch(url, options = {}) {
   const site = new URL(url).origin;
   const auth = new Headers(options.headers).get('authorization');
-  if (url === byok.baseUrl + '/chat/completions' || url === proxy + '/chat/completions') {
+  if ([byok.baseUrl, proxy, google].some(base => url === base + '/chat/completions')) {
     const body = JSON.parse(options.body);
     state.modelCalls.push({ url, auth, body });
     if (state.stalled) {
@@ -80,10 +81,14 @@ async function offlineFetch(url, options = {}) {
         options.signal.addEventListener('abort', () => reject(options.signal.reason), { once: true });
       });
     }
+    if (state.providerError) {
+      return new Response(JSON.stringify({ error: { message: 'Simulated refusal ' + byok.apiKey } }), { status: state.providerError });
+    }
     if (state.stopBeforeCalculation && body.tools?.some(tool => tool.function.name === 'website_calculate_owed')) {
       return new Response(JSON.stringify({ error: { message: 'Simulated provider echo ' + byok.apiKey } }), { status: 400 });
     }
-    if (url.startsWith(byok.baseUrl)) return stream(body);
+    if (state.html) return new Response('<!doctype html><title>Not a model</title>', { headers: { 'content-type': 'text/html' } });
+    if (url.startsWith(byok.baseUrl) || url.startsWith(google)) return stream(body);
     // Exercise the real Worker including its request validation and token
     // handling. Stub only the quota store and the upstream Cloudflare API.
     const request = new Request(url, {
@@ -100,7 +105,8 @@ async function offlineFetch(url, options = {}) {
     });
   }
   state.assets.push({ url, auth, consented: state.consent.has(site), body: options.body });
-  if (['https://provider.example/agent-manifest.json', 'https://worker.example/agent-manifest.json'].includes(url)) {
+  if (['https://provider.example/agent-manifest.json', 'https://worker.example/agent-manifest.json',
+    'https://generativelanguage.googleapis.com/agent-manifest.json'].includes(url)) {
     return new Response(null, { status: 404 });
   }
   if (site === state.down) return new Response('Unavailable', { status: 503 });
@@ -178,7 +184,9 @@ afterEach(() => {
     if ([first, second].includes(site)) assert.equal(consented, true, 'Partner fetched before consent');
   }
   for (const { url, auth, body } of state.modelCalls) {
-    noPrivateText(body);
+    // A story is the visitor's own words, so it may hold dates. It never holds a key.
+    if (state.story) assert.ok(!JSON.stringify(body).includes(byok.apiKey));
+    else noPrivateText(body);
     assert.equal(body.stream, true);
     assert.equal(auth, url.startsWith(proxy) ? null : 'Bearer ' + byok.apiKey);
     assert.equal(body.model, url.startsWith(proxy) ? '@cf/openai/gpt-oss-20b' : byok.model);
@@ -432,8 +440,146 @@ test('Losing a model after the reads preserves only accepted results and suppres
   assert.ok(!JSON.stringify(result).includes(byok.apiKey));
 });
 
-test('A non-mock summary is distinct from the calculated receipt and stays free of private data', async () => {
+// Slips a real model can make. None may stop the check or reach a bank.
+const slips = {
+  'answers in words without using a tool': () => ({ calls: [], content: 'Sure, I will check that for you.' }),
+  'adds an argument of its own': call => ({ content: '', calls: [{ ...call, function: { ...call.function,
+    arguments: JSON.stringify({ ...JSON.parse(call.function.arguments), note: 'hi' }) } }] }),
+  'calls two tools at once': call => ({ content: '', calls: [call,
+    { id: 'call_extra', type: 'function', function: { name: 'website_draft_complaint', arguments: '{}' } }] }),
+  'calls a tool it was not given': () => ({ content: '', calls:
+    [{ id: 'call_wrong', type: 'function', function: { name: 'transfer_money', arguments: '{"amount":1}' } }] })
+};
+for (const [label, slip] of Object.entries(slips)) {
+  test('A model that ' + label + ' cannot derail the check', async () => {
+    state.slip = slip;
+    const result = await run({ refs: all, provider: byok });
+    assert.deepEqual(result.statuses, { payment: 'found', card: 'found', loan: 'found', report: 'found' });
+    assert.deepEqual(state.calculations, [result.records]);
+    assert.deepEqual(state.asks.map(a => a.bank), ['one', 'two']);
+    assert.equal(result.draftText, undefined);
+  });
+}
+
+test('Nothing a model says is returned to the page', async () => {
   const result = await run({provider:byok});
-  assert.equal(result.explanation,'Checks complete.');
-  assert.doesNotMatch(result.explanation,privateText);
+  assert.ok(state.modelCalls.length > 0);
+  assert.ok(!JSON.stringify(result).includes('Checks complete.'));
+});
+
+for (const status of [401, 404, 429, 500]) {
+  test('A provider error ' + status + ' is reported with its number', async () => {
+    state.providerError = status;
+    const result = await run({ provider: byok });
+    assert.equal(result.httpStatus, status);
+    const code = status === 429 ? 'LIMIT' : 'PROVIDER';
+    assert.deepEqual(result.errors, { payment: code, loan: code });
+    assert.deepEqual(result.records, {});
+    assert.equal(state.peers.length, 0);
+  });
+}
+
+test('Stopping before a bank answers contacts no bank and adds nothing', async () => {
+  state.stalled = true;
+  const stop = new AbortController();
+  setTimeout(() => stop.abort(), 50);
+  const result = await run({ provider: byok, signal: stop.signal });
+  assert.deepEqual(result.errors, { payment: 'CANCELLED', loan: 'CANCELLED' });
+  assert.deepEqual(result.records, {});
+  assert.equal(state.peers.length, 0);
+});
+
+test('Stopping while a bank is asking keeps earlier records and declines nothing', async () => {
+  const stop = new AbortController();
+  const result = await run({ signal: stop.signal, decision: info => {
+    if (info.bank === 'one') return true;
+    stop.abort();
+    return false;
+  } });
+  assert.deepEqual(result.statuses, { payment: 'found', loan: 'unavailable' });
+  assert.equal(result.errors.loan, 'CANCELLED');
+  assert.deepEqual(Object.keys(result.records), ['payment_record']);
+  assert.deepEqual(state.peers.map(p => p.bank), [first]);
+});
+
+test('The activity events name models and tools without any record details', async () => {
+  await run({ provider: byok });
+  const seen = type => state.events.filter(e => e.type === type);
+  assert.ok(seen('model').every(e => e.model === byok.model && e.agent));
+  assert.ok(seen('tool').some(e => e.tool === 'website_calculate_owed'));
+  assert.deepEqual([...new Set(seen('fetch').map(e => e.host))].sort(), [new URL(first).host, new URL(second).host].sort());
+});
+
+const suggest = cases => () => ({ content: '', calls: [{ id: 'call_story', type: 'function',
+  function: { name: 'website_suggest_cases', arguments: JSON.stringify({ cases }) } }] });
+const story = 'My UPI payment to a shop failed on 8 December 2026. I also repaid my home loan.';
+const read = (options = {}) => {
+  state.refs = {};
+  state.story = true;
+  return readStory({ text: story, today: '2026-12-17', provider: byok, ...options });
+};
+
+test('A story takes one model call and only clean suggestions come back', async () => {
+  state.slip = suggest([{ type: 'merchant', date: '2026-12-08' }, { type: 'papers', date: 'last week' },
+    { type: 'loan', date: '2026-12-01' }, { type: 'merchant', date: '2026-12-08' },
+    { type: 'card', date: '2026-02-30', amount: 500 }, { type: 'report', date: '2027-01-01' }]);
+  const result = await read();
+  assert.deepEqual(result, { cases: [{ type: 'merchant', date: '2026-12-08' }, { type: 'papers', date: null },
+    { type: 'card', date: null }, { type: 'report', date: null }] });
+  assert.equal(state.modelCalls.length, 1);
+  const [{ body }] = state.modelCalls;
+  assert.deepEqual(body.tools.map(t => t.function.name), ['website_suggest_cases']);
+  assert.match(body.messages[0].content, /Today in India is 2026-12-17/);
+  assert.equal(body.messages.at(-1).content, story);
+  assert.equal(state.asks.length, 0);
+  assert.equal(state.peers.length, 0);
+});
+
+test('A model that only talks suggests nothing', async () => {
+  state.slip = () => ({ calls: [], content: 'You should call your bank about card 1234.' });
+  assert.deepEqual(await read(), { cases: [] });
+});
+
+for (const [status, error] of [[401, 'PROVIDER'], [429, 'LIMIT']]) {
+  test('A story refused with error ' + status + ' is reported', async () => {
+    state.providerError = status;
+    assert.deepEqual(await read(), { cases: [], httpStatus: status, error });
+  });
+}
+
+test('Reading a story can be cancelled or can time out', async () => {
+  state.stalled = true;
+  const stop = new AbortController();
+  setTimeout(() => stop.abort(), 50);
+  assert.equal((await read({ signal: stop.signal })).error, 'CANCELLED');
+  assert.equal((await read({ timeoutMs: 100 })).error, 'TIMEOUT');
+});
+
+test('A story never goes to a model without the visitor\'s own key', async () => {
+  await assert.rejects(read({ provider: undefined }), { code: 'PROVIDER' });
+  await assert.rejects(read({ provider: { ...byok, baseUrl: desk } }), { code: 'PROVIDER' });
+  assert.equal(state.modelCalls.length, 0);
+});
+
+test('Google models get a stand-in signature on calls the page makes itself', async () => {
+  state.slip = () => ({ calls: [], content: 'Sure.' });
+  const result = await run({ provider: { ...byok, baseUrl: google } });
+  assert.deepEqual(result.statuses, { payment: 'found', loan: 'found' });
+  const sent = state.modelCalls.flatMap(call => call.body.messages).filter(m => m.tool_calls);
+  assert.ok(sent.length > 0);
+  assert.ok(sent.every(m => m.tool_calls[0].extra_content?.google?.thought_signature === 'skip_thought_signature_validator'));
+});
+
+test('Other providers are sent no extra fields', async () => {
+  state.slip = () => ({ calls: [], content: 'Sure.' });
+  await run({ provider: byok });
+  assert.ok(state.modelCalls.flatMap(call => call.body.messages).every(m => !m.tool_calls?.some(c => c.extra_content)));
+});
+
+test('A provider that answers with a web page is reported, not counted as a success', async () => {
+  state.html = true;
+  const result = await run({ provider: byok });
+  assert.deepEqual(result.errors, { payment: 'PROVIDER', loan: 'PROVIDER' });
+  assert.deepEqual(result.records, {});
+  assert.equal((await read()).error, 'PROVIDER');
 });

@@ -1,6 +1,6 @@
 # Owed
 
-Owed adds up what Indian banks may owe you for being late, and shows your next step. It is our entry for the Open Agentic Web Challenge. The banks and records in it are made up, and the amounts are estimates, not legal advice.
+Owed adds up what Indian banks may owe you for being late under Reserve Bank of India (RBI) rules, and shows your next step: failed UPI, IMPS and ATM transactions, late property documents, card closure and credit report fixes. It is our entry for the Open Agentic Web Challenge. The banks and records in it are made up, and the amounts are estimates, not legal advice.
 
 Three small websites work together in your browser:
 
@@ -12,7 +12,9 @@ Each bank has its own agent. After you allow it, the desk's agent asks that bank
 
 **Live:** https://owed-desk.pages.dev (the two banks: https://owed-bank-one.pages.dev and https://owed-bank-two.pages.dev).
 
-By default the agents follow a scripted model inside the browser, so the demo is free and needs no key. To run the same agents on a real model, open **Agent settings** and paste a key for an OpenAI-compatible provider. The key stays in that browser tab.
+By default the agents follow a scripted model inside the browser, so the demo is free and needs no key. To run the same agents on a real model, open **Agent settings** and paste a key for an OpenAI-compatible provider. The key stays in that browser tab. With your own model, a story-reader agent also reads **Describe a delay** and suggests the cases for you to check.
+
+**My cases** works on your own dates, without contacting a bank, and draws up your bill with a letter for each case.
 
 ## Try it on your computer
 
@@ -35,9 +37,9 @@ Open http://127.0.0.1:8080/ and choose **Check what they owe me**. [START-HERE.m
 | `plain/` | The three sites before the agents were added | both |
 | `scripts/`, `tests/` | The local server, the organisers' checks and the tests | both |
 | `screenshots/` | Pictures of the running sites | both |
-| `docs/` | The plan, the rules and their sources, setup and deployment guides, the submission text | both |
+| `docs/` | The rules and their sources, setup and deployment guides, the submission text | both |
 
-The full plan and who does what is in [docs/plan.pdf](docs/plan.pdf). The rules and their sources are in [docs/problem-statement.md](docs/problem-statement.md).
+The rules and their sources are in [docs/problem-statement.md](docs/problem-statement.md).
 
 ## Checks
 
@@ -65,4 +67,4 @@ git clone https://github.com/cognizant-ai-labs/agentic-web.git
 
 ## Licences
 
-The browser runtime in each site's `runtime/` folder comes from [Cognizant's agentic-web repository](https://github.com/cognizant-ai-labs/agentic-web) and keeps its own licence, included next to it. The Inter font is under the SIL Open Font License, also included. Everything else is ours.
+Our code is under the [MIT License](LICENSE). The browser runtime in each site's `runtime/` folder comes from [Cognizant's agentic-web repository](https://github.com/cognizant-ai-labs/agentic-web) and keeps its own licence, included next to it. The Inter font is under the SIL Open Font License, also included.

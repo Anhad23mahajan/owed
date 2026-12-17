@@ -2,7 +2,7 @@
 
 ## What it is
 
-The challenge rules say that Stage One is pass or fail: is the project a conforming open agentic website? The organisers are building a script for this in their repository, `cognizant-ai-labs/agentic-web`. It is called `conformance/check_site.mjs`. On 16 December 2026 it was still on a branch named `worktree-conformance-validator` and not on the main branch. Its README says that judges run the same script on every submission after submissions close.
+The challenge rules say that Stage One is pass or fail: is the project a conforming open agentic website? The organisers are building a script for this in their repository, `cognizant-ai-labs/agentic-web`. It is called `conformance/check_site.mjs`. It was first on a branch named `worktree-conformance-validator` and was merged into the main branch on 16 December 2026. Its README says that judges run the same script on every submission after submissions close.
 
 Because Stage One decides who is scored at all, Owed has to pass this script, not only the older checks that Pratham ran (`build_network.mjs --check` and `check_partner.mjs`). Those older checks read only the public files. The new script also opens the page in Chrome and uses it like a visitor.
 
@@ -28,8 +28,8 @@ All the file checks (M1 to M5, N1 to N12, F1) already passed on the desk, and th
 
 ## What we changed
 
-- Each of the three pages now shows the key field as soon as the settings dialog opens. The endpoint and the model name are already filled in (OpenAI and `gpt-4o-mini`), so typing only a key is enough.
-- We added the optional marks the check reads: `data-agent-check="start"` on the button that starts the agent ("Load sample case" on the desk, "Run bank agent" on the banks), `data-agent-check="key"` on the key field and `data-agent-check="key-save"` on the save button.
+- Each of the three pages now shows the key field as soon as the settings dialog opens. The endpoint and the model name are already filled in (OpenAI and `gpt-5.4-mini`, since OpenAI switches `gpt-4o-mini` off on 14 January 2027), so typing only an OpenAI key is enough.
+- We added the optional marks the check reads: `data-agent-check="start"` on the button that starts the agent ("Check what they owe me" on the desk, "Run bank agent" on the banks), `data-agent-check="key"` on the key field and `data-agent-check="key-save"` on the save button.
 - The settings dialogs have a "Reset to default" button. This also removes the old select box.
 - The three copies of the organisers' runtime were updated to the newest version (15 December 2026). The only change is that a provider error no longer repeats the visitor's key. Every runtime file is still identical to the organisers' copy.
 
@@ -53,13 +53,13 @@ On 16 December 2026 the three live sites (https://owed-desk.pages.dev, https://o
 
 ## How to run it again
 
-The check needs Node 22 or newer and Chrome. It is not on the main branch yet, so export the branch next to this project once:
+The check needs Node 22 or newer and Chrome. Export the organisers' newest main branch next to this project:
 
 ```powershell
 cd $HOME\agentic-web
 git fetch --prune origin
-git archive --format=zip --output=..\agentic-web-validator.zip origin/worktree-conformance-validator
-Expand-Archive ..\agentic-web-validator.zip ..\agentic-web-validator
+git archive --format=zip --output=..\agentic-web-validator.zip origin/main conformance skills
+Expand-Archive -Force ..\agentic-web-validator.zip ..\agentic-web-validator
 ```
 
 (Do not pipe `git archive` into `tar` in Windows PowerShell 5.1. The pipe changes the bytes and breaks the files. A zip file avoids that.)

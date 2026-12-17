@@ -110,16 +110,16 @@
           <label for="router">HTTPS base URL</label>
           <input id="router" type="url" value="https://api.openai.com/v1" required autocomplete="off">
           <label for="model">Model with tool calling</label>
-          <input id="model" type="text" value="gpt-4o-mini" required autocomplete="off">
+          <input id="model" type="text" value="gpt-5.4-mini" required autocomplete="off">
           <label for="key">API key</label>
-          <input id="key" type="password" required autocomplete="off" data-agent-check="key">
+          <input id="key" type="password" required autocomplete="off" spellcheck="false" autocapitalize="off" data-agent-check="key">
           <p>Your provider receives the key directly and may charge for usage. Use a trusted provider that allows browser requests.</p>
         </fieldset>
         <p>The provider can see generic requests and lookup receipts. References and records stay out of the prompts.</p>
         <p>Settings last until you reload or leave this page.</p>
         <p id="error" role="alert"></p>
         <div class="actions">
-          <button type="button" id="reset">Reset to default</button>
+          <button type="button" id="use-default">Reset to default</button>
           <button type="submit" class="primary" data-agent-check="key-save">Save key and use my model</button>
         </div>
       </form>

@@ -289,3 +289,16 @@ test('Filing dates are explicit for a pending complaint and an unsatisfactory re
  // A reply that arrives after the 30-day wait does not move the earliest filing date later.
  assert.equal(escalation({received:'2026-09-01',reply:'2026-10-20',dissatisfied:true},'2026-12-20').first,'2026-10-02');
 });
+
+test("ATM and IMPS follow rows 1(a) and 3(a) of the 2019 circular", () => {
+  const atm = { ...merchant, id: "A-1", type: "atm" };
+  const imps = { ...transfer, id: "I-1", type: "imps", date: "2026-12-17" };
+  assert.deepEqual([run(atm).dueDate, run(atm).daysLate, run(atm).outstanding], ["2026-12-15", 4, 400]);
+  assert.equal(run(atm, { date: "2026-12-14" }).status, "on-time");
+  assert.equal(run(atm, { domestic: false }).status, "ineligible");
+  assert.equal(run(atm, { date: "2019-10-14" }).status, "ineligible");
+  assert.equal(run(atm, { eligible: null }).status, "uncertain");
+  assert.deepEqual([run(imps).dueDate, run(imps).daysLate, run(imps).outstanding], ["2026-12-18", 1, 100]);
+  assert.equal(run(imps, { payee: "unknown" }).status, "uncertain");
+  assert.equal(run(imps, { payee: "sender" }).outstanding, 100);
+});

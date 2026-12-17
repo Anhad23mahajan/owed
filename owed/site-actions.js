@@ -10,10 +10,53 @@ export function openCalculation(review) {
   return {id, dispose: () => reviews.delete(id)};
 }
 
+// A story the visitor asked their model to read, waiting for its suggestions.
+const stories = new Map();
+
+export function openStory(story) {
+  const id = crypto.randomUUID();
+  stories.set(id, story);
+  return {id, dispose: () => stories.delete(id)};
+}
+
+export const CASE_TYPES = ['merchant', 'transfer', 'atm', 'imps', 'papers', 'card', 'report'];
+
+// Keep only known case types and real dates up to today. Anything else is dropped.
+export function tidyCases(cases, today) {
+  const seen = new Set(), list = [];
+  const real = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= '2000-01-01' && d <= today &&
+    Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
+  for (const item of Array.isArray(cases) ? cases : []) {
+    if (!CASE_TYPES.includes(item?.type)) continue;
+    const date = real(item.date) ? item.date : null;
+    if (seen.has(item.type + date)) continue;
+    seen.add(item.type + date);
+    list.push({type: item.type, date});
+    if (list.length === 5) break;
+  }
+  return list;
+}
+
 const missing = {ok: false, reason: 'Start a new check on the Owed page.'};
 const emptyInput = {type: 'object', properties: {}, additionalProperties: false};
 
 export function registerActions(actions) {
+  actions.register({
+    name: 'suggest_cases',
+    description: 'Show the visitor the cases found in their own description, for them to check. Nothing is saved until they confirm.',
+    effect: 'read',
+    inputSchema: {type: 'object', additionalProperties: false, required: ['cases'], properties: {cases: {type: 'array', maxItems: 5,
+      items: {type: 'object', additionalProperties: false, required: ['type'], properties: {
+        type: {type: 'string', enum: CASE_TYPES}, date: {type: 'string', maxLength: 10}}}}}},
+    slyData: {reads: ['story_id']},
+    execute(args, {slyData}) {
+      const story = stories.get(slyData.story_id);
+      if (!story) return missing;
+      story.cases = tidyCases(args.cases, story.today);
+      return {ok: true, summary: 'Owed will show these for the visitor to check.'};
+    }
+  });
+
   actions.register({
     name: 'load_cases',
     description: 'Load the selections once. Use only the listed helpers. References are transferred privately.',

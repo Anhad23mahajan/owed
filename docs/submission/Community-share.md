@@ -4,19 +4,19 @@ The challenge rules say that extra tools or services built while making the proj
 
 For each item the text says what exists now, why it may help, what would have to be done before sharing it, and what we should be careful not to claim. The effort levels (small or medium) are our own guesses.
 
-Whatever is shared needs a public home. That means a public repository at {{REPO_URL}} [TBD: decide whether to make one, and choose a licence such as MIT or Apache 2.0 for our own code]. The organisers' runtime is under its own Apache 2.0 licence, and the project README says to keep the bundled licences. So link to the organisers' repository for the runtime, or copy it only together with its licence file.
+Whatever is shared needs a public home. That means a public repository at {{REPO_URL}} [TBD: make the repository, or a fresh copy of it, public]. Our own code is under the MIT License (`LICENSE`). The organisers' runtime is under its own Apache 2.0 licence, and the project README says to keep the bundled licences. So link to the organisers' repository for the runtime, or copy it only together with its licence file.
 
 If time is short, do items 1 and 2 only. They need no change to our code.
 
 ## 1. The delay-compensation calculator and its tests
 
-Today, `owed/rules.js` is one file of 233 lines with no dependencies. It has two functions. `calculate` works out the compensation for a UPI payment to a shop, a UPI transfer to a person, loan property papers, a credit card closure and a credit report correction. `escalation` checks the timing for an RBI Ombudsman complaint. Both use calendar dates in India and whole rupees. `calculate` returns a status (eligible, on-time, paid, ineligible or uncertain), the due date, the late days, the daily rate, the RBI link, a reason and a next step. When a fact is missing it returns "uncertain" instead of guessing. The 25 tests in `tests/rules.test.mjs` cover it, with `tests/date-cases.mjs` as a helper.
+Today, `owed/rules.js` is one file of about 240 lines with no dependencies. It has two functions. `calculate` works out the compensation for a UPI payment to a shop, a UPI transfer to a person, an ATM that gave no cash, an IMPS transfer, loan property papers, a credit card closure and a credit report correction. `escalation` checks the timing for an RBI Ombudsman complaint. Both use calendar dates in India and whole rupees. `calculate` returns a status (eligible, on-time, paid, ineligible or uncertain), the due date, the late days, the daily rate, the RBI link, a reason and a next step. When a fact is missing it returns "uncertain" instead of guessing. The tests in `tests/rules.test.mjs` cover it, with `tests/date-cases.mjs` as a helper.
 
 It may help anyone building a helper for bank complaints in India, who would otherwise have to rewrite the same date arithmetic and the same dated rules.
 
-To share it, copy `owed/rules.js`, `tests/rules.test.mjs` and `tests/date-cases.mjs` into a small repository. The tests import the calculator from `../owed/rules.js`, so adjust that path. Add a short README with the five rules, their start dates and their RBI links, and say that the rules were last checked on 12 to 14 December 2026.
+To share it, copy `owed/rules.js`, `tests/rules.test.mjs` and `tests/date-cases.mjs` into a small repository. The tests import the calculator from `../owed/rules.js`, so adjust that path. Add a short README with the seven rules, their start dates and their RBI links, and say that the rules were last checked on 12 to 17 December 2026.
 
-We should not claim more than this. The output is an estimate for guidance and not legal advice. The card rule skips the three national holidays but no other bank holidays. The calculator covers the RBI circular on failed UPI payments and the three RBI directions for commercial banks, and not the rules for other lenders. Rules change, so someone must recheck them.
+We should not claim more than this. The output is an estimate for guidance and not legal advice. The card rule skips the three national holidays but no other bank holidays. The calculator covers four kinds of failed payment from the RBI circular of 2019 and the three RBI directions for commercial banks. It does not cover card, Aadhaar Pay, NACH or wallet failures, or the rules for other lenders. Rules change, so someone must recheck them.
 
 The effort is small.
 
@@ -64,7 +64,7 @@ Other builders can copy the pattern and its tests instead of finding it out agai
 
 To share it, turn the "One review" section of `docs/Architecture.md` into a two-page guide in plain language, with the tests that prove each safeguard.
 
-We should say that it describes what we did and tested. It is not a security proof, and it was tested with a scripted model and a simulated provider, not with every real model.
+We should say that it describes what we did and tested. It is not a security proof. It was tested with a scripted model, a simulated provider and one run with a real model, not with every real model.
 
 The effort is small.
 
@@ -74,7 +74,7 @@ The desk does not share any action with other sites today, and its bridge manife
 
 ## A paragraph for the Devpost form, once the items exist
 
-We also built some parts for others to reuse. The delay-compensation calculator and its 27-case test table are at {{REPO_URL}} [TBD], together with a short guide to the three-site test setup. They cover five RBI delay rules as we read them on 12 to 14 December 2026. They are estimates and not legal advice, and the card rule does not model state or other local bank holidays.
+We also built some parts for others to reuse. The delay-compensation calculator and its 27-case test table are at {{REPO_URL}} [TBD], together with a short guide to the three-site test setup. The calculator covers seven RBI delay rules and the table five of them (not ATM or IMPS), as we read them on 12 to 17 December 2026. They are estimates and not legal advice, and the card rule does not model state or other local bank holidays.
 
 ## Draft entries for the organisers' community directory
 
@@ -83,7 +83,7 @@ The directory is the table in `docs/agentic_websites.md` of the organisers' repo
 The sites are live and passed the organisers' Stage 1 check on 16 December 2026, so these rows can be added when the team decides. Do not open the pull request before that. The Devpost team name is not known yet [TBD].
 
 ```
-|https://owed-desk.pages.dev/|Owed|Estimates what a bank in India may owe you when it is late, under Reserve Bank of India rules: a failed UPI payment, a credit card not closed, a credit report correction or loan property papers returned late. After a consent card for each, it asks two made-up bank sites on their own origins for one record each, and each record comes back as private context. Plain code, not the model, counts the days and rupees, shows the RBI source and the next step, and drafts a letter that is never sent. Runs on a scripted model with no key, or on your own key. Fictional demo data, not legal advice.| [TBD: Devpost team name] |[Link](https://owed-desk.pages.dev/owed_desk.network.json)|
+|https://owed-desk.pages.dev/|Owed|Estimates what a bank in India may owe you when it is late, under Reserve Bank of India rules: a failed UPI, IMPS or ATM transaction, a credit card not closed, a credit report correction or loan property papers returned late. After a consent card for each, it asks two made-up bank sites on their own origins for one record each, and each record comes back as private context. Plain code, not the model, counts the days and rupees, shows the RBI source and the next step, and drafts a letter that is never sent. Runs on a scripted model with no key, or on your own key, which also lets an agent read your own description of a delay. Fictional demo data, not legal advice.| [TBD: Devpost team name] |[Link](https://owed-desk.pages.dev/owed_desk.network.json)|
 |https://owed-bank-one.pages.dev/|Demo Bank One (Owed)|A made-up bank's statement for a failed UPI payment and a credit card closure, with its own agent that can only read those two records. Each record goes back to the Owed desk as private context after a consent card. Its bridge shares two read-only actions with the Owed desk only. Fictional demo data.| [TBD: Devpost team name] |[Link](https://owed-bank-one.pages.dev/demo_bank_one.network.json)|
 |https://owed-bank-two.pages.dev/|Demo Bank Two (Owed)|A made-up bank's statement for loan property papers and a credit report correction, with its own agent that can only read those two records. Each record goes back to the Owed desk as private context after a consent card. Its bridge shares two read-only actions with the Owed desk only. Fictional demo data.| [TBD: Devpost team name] |[Link](https://owed-bank-two.pages.dev/demo_bank_two.network.json)|
 ```

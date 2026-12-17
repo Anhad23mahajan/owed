@@ -3,6 +3,7 @@ import {ActionRegistry} from './runtime/actions.js';
 import {setActionWindowPrompt} from './runtime/action-transport.js';
 import {fetchManifest, resolveUrl} from './runtime/remote.js';
 import {BANKS, CHECK, problem, validRecord} from './case-protocol.js';
+import {tidyCases} from './site-actions.js';
 
 function invalidProvider() {
   return problem('PROVIDER', 'Choose a separate HTTPS model provider, model and key for this session.');
@@ -67,7 +68,7 @@ class CaseActions extends ActionRegistry {
       let result;
       try { result = await execute(args, {...context, signal}); }
       catch {
-        if (!review.signal.aborted) review.mark(kind, 'unavailable', signal.aborted ? 'TIMEOUT' : 'UNAVAILABLE');
+        if (!review.signal.aborted) review.mark(kind, 'unavailable', signal.aborted ? 'BANK_TIMEOUT' : 'UNAVAILABLE');
         return unavailable;
       }
       if (signal.aborted) return unavailable;
@@ -88,6 +89,37 @@ class CaseActions extends ActionRegistry {
   }
 }
 
+// Every allowed tool takes either nothing or the one fixed request, so the
+// page writes the arguments itself.
+const fixedArguments = tool => JSON.stringify(tool.function.parameters?.properties?.request ? {request: CHECK} : {});
+
+// A real model can answer in words, invent arguments or call extra tools. Keep
+// only the calls this round allows, and make the next call if there is none.
+const isGoogle = url => /(^|\.)googleapis\.com$/.test(new URL(url).hostname);
+// A web page, plain JSON or an error event answered with 200 is not a chat reply.
+const noReply = r => r.finishReason === 'error' || (!r.toolCalls.length && !r.content && !r.finishReason);
+
+function followSteps(reply, tools, sign) {
+  const open = new Map(tools.map(t => [t.function.name, t]));
+  const calls = [];
+  for (const call of reply.toolCalls) {
+    const tool = open.get(call.function.name);
+    if (!tool) continue;
+    open.delete(call.function.name);
+    calls.push({...call, function: {name: call.function.name, arguments: fixedArguments(tool)}});
+  }
+  if (!calls.length && tools.length) {
+    const {name} = tools[0].function;
+    calls.push({id: 'page_' + name, type: 'function', function: {name, arguments: fixedArguments(tools[0])}});
+  }
+  // Gemini 3 rejects a step whose first function call has no signature. A call the
+  // page made, or moved to first place, gets Google's stand-in value.
+  if (sign && calls.length && !calls[0].extra_content?.google?.thought_signature) {
+    calls[0] = {...calls[0], extra_content: {google: {thought_signature: 'skip_thought_signature_validator'}}};
+  }
+  return {...reply, toolCalls: calls};
+}
+
 // Present only legal steps. The engine gives sibling tools the same snapshot
 // of private context, so load, delegated reads and calculation need separate
 // rounds. Both browser://mock and streamed providers use this same boundary.
@@ -105,6 +137,9 @@ function turnClient(client, review) {
       if (next === 'website_calculate_owed') review.ready = true;
       tools = tools.filter(t => t.function.name === next);
     }
+    // Closing words are never shown or used, so no model call is spent on them.
+    // A slow model then has time for both banks within 90 seconds.
+    if (!tools.length) return {content: 'Done.', toolCalls: [], finishReason: 'stop', usage: null, model: 'page'};
     // Only a fixed request is allowed to leave the desk. Restrict the
     // runtime's generic remote tool schema as well as checking consent.
     tools = tools.map(t => {
@@ -113,9 +148,7 @@ function turnClient(client, review) {
         properties: {request: {type: 'string', enum: [CHECK]}}, required: ['request']};
       return {type: 'function', function: {...t.function, parameters}};
     });
-    let step = tools.length
-      ? 'Call the available tools for the selected cases. Skip any tool absent this round.'
-      : 'All available steps are complete. Give only a brief status.';
+    let step = 'Call the available tools for the selected cases. Skip any tool absent this round.';
     if (guide && review.draft) step += ' The visitor explicitly requested a private draft after calculation.';
     const [system, ...history] = options.messages;
     const messages = [{...system, content: system.content + '\n' + step}, ...history];
@@ -129,16 +162,82 @@ function turnClient(client, review) {
       throw problem(review.problem, 'The model did not finish this step.');
     }
     signal.throwIfAborted();
-    const available = new Set(tools.map(t => t.function.name));
-    for (const {function: fn} of reply.toolCalls) {
-      if (!available.delete(fn.name)) {
-        review.problem ||= 'PROVIDER';
-        throw problem('PROVIDER', 'Unexpected model action.');
-      }
+    if (noReply(reply)) {
+      review.problem ||= 'PROVIDER';
+      throw problem(review.problem, 'The model did not finish this step.');
     }
-    return reply;
+    return followSteps(reply, tools, isGoogle(client.baseUrl));
   };
   return scoped;
+}
+
+// Load this site's own network and make sure a visitor's key goes where they chose.
+async function loadDesk(engine, route) {
+  const {network, manifest} = await engine.loadTop();
+  if (network.name !== 'owed_desk' || network.findFrontMan() !== 'owed_guide' ||
+      manifest.networks[0].front_man !== 'owed_guide') {
+    throw problem('MANIFEST', 'Owed could not verify its network.');
+  }
+  const router = manifest.llm_router;
+  if (route.byokKey && (engine.mockLLM || engine.publisherFundedLLM ||
+      engine.userRouter.baseUrl !== route.routerOverride ||
+      (router.publisher_funded && sameHost(new URL(route.routerOverride), router.base_url)))) {
+    throw invalidProvider();
+  }
+}
+
+// Reading a visitor's story: the front agent only hands it to the story reader, so
+// the page makes that call itself and only the reader uses the visitor's model.
+function storyClient(client, story) {
+  const scoped = Object.create(client);
+  const say = (toolCalls = []) => ({content: '', toolCalls, finishReason: toolCalls.length ? 'tool_calls' : 'stop', usage: null, model: 'page'});
+  scoped.chat = async options => {
+    story.signal.throwIfAborted();
+    if (options.messages.some(m => m.role === 'tool')) return say();
+    if (options.tools.some(t => t.function.name === 'story_reader')) {
+      return say([{id: 'page_story_reader', type: 'function', function: {name: 'story_reader', arguments: JSON.stringify({request: story.text})}}]);
+    }
+    const tools = options.tools.filter(t => t.function.name === 'website_suggest_cases');
+    if (!tools.length) return say();
+    const [system, ...history] = options.messages;
+    const messages = [{...system, content: system.content + '\nToday in India is ' + story.today + '.'}, ...history];
+    const signal = options.signal ? AbortSignal.any([story.signal, options.signal]) : story.signal;
+    let reply;
+    try {
+      reply = await client.chat({...options, signal, messages, tools});
+      if (noReply(reply)) throw new Error('No reply.');
+    } catch {
+      // As with a bank check, a provider's error text is never passed on.
+      story.failed = true;
+      throw problem('PROVIDER', 'The model did not finish this step.');
+    }
+    const made = reply.toolCalls.find(c => c.function.name === 'website_suggest_cases');
+    if (!made) return say();
+    let cases;
+    try { cases = JSON.parse(made.function.arguments).cases; } catch { /* Unreadable: treated as none. */ }
+    return {...reply, content: '', toolCalls: [{...made, function: {name: made.function.name,
+      arguments: JSON.stringify({cases: tidyCases(cases, story.today).map(c => c.date ? c : {type: c.type})})}}]};
+  };
+  return scoped;
+}
+
+export class StoryEngine extends Engine {
+  constructor(story, route) {
+    super({originUrl: location.origin, ...route});
+    this.story = story;
+    this.trace.addEventListener('event', ({detail: e}) => {
+      if (e.kind === 'model_call' && e.httpStatus >= 400) story.httpStatus = e.httpStatus;
+      if (e.phase !== 'start' || story.signal.aborted) return;
+      const agent = this.trace.spans.get(e.parent)?.agent;
+      if (e.kind === 'model_call') story.emit?.({type: 'model', agent, model: e.model, host: e.routerHost});
+      if (e.kind === 'tool') story.emit?.({type: 'tool', agent, tool: e.tool});
+    });
+  }
+
+  async start(route) {
+    await loadDesk(this, route);
+    this.top.llm = storyClient(this.top.llm, this.story);
+  }
 }
 
 export class DeskEngine extends Engine {
@@ -150,7 +249,15 @@ export class DeskEngine extends Engine {
     setActionWindowPrompt(async () => { throw new Error('Bank frame unavailable.'); });
     this.trace.addEventListener('event', ({detail: e}) => {
       if (review.signal.aborted) return;
-      if (e.kind === 'model_call' && e.httpStatus === 429) review.problem = 'LIMIT';
+      // The Activity page shows the agent run by name only: never arguments or records.
+      const agent = () => this.trace.spans.get(e.parent)?.agent;
+      if (e.kind === 'model_call') {
+        if (e.httpStatus === 429) review.problem = 'LIMIT';
+        if (e.httpStatus >= 400) review.httpStatus = e.httpStatus;
+        if (e.phase === 'start') review.emit({type: 'model', agent: agent(), model: e.model, host: e.routerHost, mock: e.mock});
+      }
+      if (e.kind === 'tool' && e.phase === 'start') review.emit({type: 'tool', agent: agent(), tool: e.tool});
+      if (e.kind === 'remote_fetch' && e.phase === 'start') review.emit({type: 'fetch', host: e.peerOrigin});
       if (e.kind !== 'sly_data_accepted') return;
       const peer = review.banks.find(b => new URL(b.origin).host === e.peerOrigin);
       if (!peer || !review.approved.has(peer.bank)) return;
@@ -163,17 +270,7 @@ export class DeskEngine extends Engine {
   }
 
   async start(route) {
-    const {network, manifest} = await this.loadTop();
-    if (network.name !== 'owed_desk' || network.findFrontMan() !== 'owed_guide' ||
-        manifest.networks[0].front_man !== 'owed_guide') {
-      throw problem('MANIFEST', 'Owed could not verify its network.');
-    }
-    const router = manifest.llm_router;
-    if (route.byokKey && (this.mockLLM || this.publisherFundedLLM ||
-        this.userRouter.baseUrl !== route.routerOverride ||
-        (router.publisher_funded && sameHost(new URL(route.routerOverride), router.base_url)))) {
-      throw invalidProvider();
-    }
+    await loadDesk(this, route);
     this.top.llm = turnClient(this.top.llm, this.review);
   }
 
@@ -200,7 +297,7 @@ export class DeskEngine extends Engine {
       session.llm = turnClient(session.llm, review);
       return session;
     } catch (error) {
-      const code = error.code === 'TIMEOUT' ? 'TIMEOUT' : 'UNAVAILABLE';
+      const code = error.code === 'TIMEOUT' ? 'BANK_TIMEOUT' : 'UNAVAILABLE';
       for (const kind of peer.cases) review.mark(kind, 'unavailable', code);
       throw problem(code, 'Partner could not be reached.');
     } finally {

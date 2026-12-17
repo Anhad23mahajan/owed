@@ -1,8 +1,8 @@
 # Screenshots to capture for Devpost
 
-Seven pictures: six on a desktop at 1280 by 720 pixels and one on a phone at 390 by 844 pixels. Upload them in the order below.
+Eight pictures: seven on a desktop at 1280 by 720 pixels and one on a phone at 390 by 844 pixels. Upload them in the order below.
 
-Ready-made pictures, taken from the live sites on 16 December 2026, are in the folder `screenshots\devpost`. To retake them, use the steps below on the live addresses: https://owed-desk.pages.dev, https://owed-bank-one.pages.dev and https://owed-bank-two.pages.dev.
+Ready-made pictures, taken on 17 December 2026 from a local copy of the same code, are in the folder `screenshots\devpost`. **Retake picture 2 from the live site after uploading, because it shows the bank's address.** To retake them, use the steps below on the live addresses: https://owed-desk.pages.dev, https://owed-bank-one.pages.dev and https://owed-bank-two.pages.dev.
 
 The other pictures in the `screenshots` folder were made by the browser test on local addresses. Use the ones in `screenshots\devpost` for Devpost.
 
@@ -24,6 +24,7 @@ The other pictures in the `screenshots` folder were made by the browser test on 
 | 5 | 05-demo-bank-one-statement.png | Demo Bank One on its own address |
 | 6 | 06-agent-settings-empty-key.png | The settings box with the key field empty |
 | 7 | 07-phone-390x844.png | The desk on a phone-sized screen |
+| 8 | 08-my-cases-atm-bill.png | My cases: the bill and letter for an ATM that gave no cash (₹700) |
 
 ## 1. 01-owed-total-50400.png
 

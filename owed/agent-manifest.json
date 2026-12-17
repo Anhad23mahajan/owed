@@ -68,7 +68,8 @@
     "agentTools": [
       "load_cases",
       "calculate_owed",
-      "draft_complaint"
+      "draft_complaint",
+      "suggest_cases"
     ]
   }
 }

@@ -105,9 +105,15 @@ for (let epoch = 0; epoch < 35; epoch++) {
   }
 }
 
+const WRONG = /\b(?:no|not|never|without|failed|pending|stuck|but|(?:didn|wasn|hasn|haven|couldn|isn|won|doesn)[’']?t)\b/i;
+
 function predict(s) {
   if (/\b(credit )?card\b/i.test(s) && !/\bdebit\b/i.test(s) && /\b(clos(?:e|ed|ing|ure)|cancell?ation)\b/i.test(s)) return {type:'card',confidence:.85};
   if (/\b(?:credit report|cibil|credit bureau)\b/i.test(s) && /\b(complaint|complained|dispute|correction)\b/i.test(s)) return {type:'report',confidence:.85};
+  // ATM and IMPS need a sign that something went wrong, not just the word.
+  const wrong = WRONG.test(s);
+  if (/\bimps\b/i.test(s) && wrong) return {type:'imps',confidence:.85};
+  if (/\batm\b/i.test(s) && wrong && /\b(?:cash|money|amount|debit(?:ed)?|deducted|dispense[ds]?|withdr[ae]w\w*)\b/i.test(s)) return {type:'atm',confidence:.85};
   const xs = features(s);
   const t = new Set(xs);
   const p = scores(xs);
@@ -169,18 +175,39 @@ function parseDate(s, asOf) {
   return date;
 }
 
+// Long numbers, ID numbers and email or UPI addresses are no use for reading a
+// story, so hide them before the words go to a model. Dates stay.
+export function redact(text) {
+  const dates = [];
+  return text
+    .replace(/\S+@\S+/g, '[address]')
+    .replace(/\b[A-Z]{5}\d{4}[A-Z]\b/gi, '[number]')
+    .replace(/\b(?:\d{4}-\d\d-\d\d|\d{1,2}[/-]\d{1,2}[/-]\d{4})\b/g, d => `\u0000${dates.push(d) - 1}\u0000`)
+    // Phone, card and account numbers, however their digits are grouped.
+    .replace(/(?:\+|\()?\d(?:(?:[ -]|\.(?=\d)|\) ?| ?\()?\d)+/g, run => run.replace(/\D/g, '').length >= 9 ? '[number]' : run)
+    .replace(/\u0000(\d+)\u0000/g, (_, n) => dates[n]);
+}
+
 /** asOf is an ISO calendar date. Never guess a missing month, year, or day. */
 export function parseIntake(text, asOf) {
   if (typeof text !== 'string' || !text.trim() || text.length > 4000) return [];
   const found = [];
-  const parts = text.split(/[.!?;\n]+|(?:,\s*|\s+(?:and|also|plus|but)\s+)(?=(?:also\s+)?(?:i\s+(?:have\s+)?(?:repaid|paid|settled|closed|sent|transferred|made)|(?:a\s+|my\s+|the\s+)?(?:home\s+loan|loan\b|mortgage|upi\b|property\b)))/i);
+  const parts = text.split(/[.!?;\n]+|(?:,\s*|\s+(?:and|also|plus|but)\s+)(?=(?:also\s+)?(?:i\s+(?:have\s+)?(?:repaid|paid|settled|closed|sent|transferred|made|withdrew)|(?:a\s+|my\s+|the\s+)?(?:home\s+loan|loan\b|mortgage|upi\b|imps\b|atm\b|property\b)))/i);
+  // "I used an ATM. The cash was not dispensed." is one event told in two sentences.
+  for (let k = 0; k < parts.length - 1; k++) {
+    if (/\b(?:atm|imps)\b/i.test(parts[k]) && !WRONG.test(parts[k]) && !/\b(?:loan|mortgage|upi|report|property|papers)\b/i.test(parts[k + 1])) {
+      parts.splice(k, 2, parts[k] + ' ' + parts[k + 1]);
+    }
+  }
   for (const s of parts) {
     const { type, confidence } = predict(s);
     if (type === 'unsupported') continue;
     const date = parseDate(type==='report'?s.replace(/filed|complained/ig,'submitted'):s, asOf);
     const prev = found.at(-1);
-    if (prev && ['merchant','transfer','upi'].includes(prev.type) && ['merchant','transfer','upi'].includes(type) &&
-        (prev.type === 'upi' || type === 'upi' || prev.type === type) && (!date || !prev.date || prev.date === date)) {
+    // Neighbouring sentences about one problem ("I repaid my loan. The papers are not back.") make one case.
+    const upi = t => t === 'merchant' || t === 'transfer' || t === 'upi';
+    if (prev && (prev.type === type || upi(prev.type) && upi(type) && (prev.type === 'upi' || type === 'upi')) &&
+        (!date || !prev.date || prev.date === date)) {
       if (prev.type === 'upi' && type !== 'upi') Object.assign(prev,{type,confidence});
       prev.date ??= date;
     } else {
