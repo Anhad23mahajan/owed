@@ -28,7 +28,7 @@ The default browser runtime follows a scripted tool sequence, so the demo is fre
 
 ## The organisers' Stage 1 check
 
-Stage One of the challenge is pass or fail. To run the organisers' conformance check against the three local sites, stop `npm run dev`, then run `npm run check:stage1`. It needs Chrome and the organisers' checker (see [Stage 1 notes](docs/Stage1-Notes.md)). On 16 December 2026 all three sites passed it.
+Stage One of the challenge is pass or fail. To run the organisers' conformance check against the three local sites, stop `npm run dev`, then run `npm run check:stage1`. It needs Chrome and the organisers' checker (see [Stage 1 notes](docs/Stage1-Notes.md)). On 16 and 17 December 2026 all three sites passed it, the second time with the organisers' latest checker (commit `295c757`).
 
 ## Working together
 
@@ -39,7 +39,7 @@ Stage One of the challenge is pass or fail. To run the organisers' conformance c
 
 [Testing report](docs/Testing-Report.md) · [Run locally](docs/Local-Setup.md) · [Architecture and fields](docs/Architecture.md) · [Test cases](docs/Test-cases.csv)
 
-The three sites are live at https://owed-desk.pages.dev, https://owed-bank-one.pages.dev and https://owed-bank-two.pages.dev, and passed the organisers' Stage 1 check there on 16 December 2026. A bank check with a real model worked on a local copy on 17 December, before the latest changes; run one on the live sites after deploying. No secrets are bundled.
+The three sites are live at https://owed-desk.pages.dev, https://owed-bank-one.pages.dev and https://owed-bank-two.pages.dev, and passed the organisers' Stage 1 check there on 17 December 2026 (their latest checker, commit `295c757`). A bank check and Describe a delay with a real model (Gemini 3.5 Flash-Lite) also worked on the live desk that day. No secrets are bundled.
 
 The submission text, video script and screenshot list are in [docs/submission](docs/submission/Devpost-text.md).
 
