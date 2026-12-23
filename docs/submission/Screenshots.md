@@ -4,7 +4,7 @@ Eight pictures: seven on a desktop and one on a phone at 390 by 844 pixels. Uplo
 
 Ready-made pictures are in the folder `screenshots\devpost`. To retake any of them, use the steps below on the live addresses: https://owed-desk.pages.dev, https://owed-bank-one.pages.dev and https://owed-bank-two.pages.dev.
 
-The other pictures in the `screenshots` folder were made by the browser test on local addresses. Use the ones in `screenshots\devpost` for Devpost.
+The other pictures in the `screenshots` folder show more screens of the live sites. Use the ones in `screenshots\devpost` for Devpost.
 
 ## How to take every picture
 

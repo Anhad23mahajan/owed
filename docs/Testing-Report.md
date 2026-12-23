@@ -43,5 +43,7 @@ Done on 16 December: the team repository, the three Cloudflare Pages deployments
 
 Done on 17 December, after the upload: every file on the three live sites matched the build byte for byte and the headers matched. The organisers' partner check and Stage 1 check (commit `295c757`) passed on all three live addresses, and a scripted browser run of the main paths against the live desk passed. The team ran a bank check and Describe a delay with a real model on the live desk, and tried the live sites by hand on a real phone and in Microsoft Edge. All of it worked.
 
+Done on 23 December, after the redesign was uploaded: every file on the three live sites matched the build byte for byte and the headers matched. The organisers' partner check and Stage 1 check (commit `295c757`) passed on all three live addresses, and scripted browser runs against the live sites passed. The team ran a bank check and Describe a delay with a real model on the live desk, and tried the live sites by hand on a real phone and in Microsoft Edge. All of it worked.
+
 1. Record the demo video, then run the organisers' latest Stage 1 check again just before submitting, because it is still changing.
 2. Keep the three sites free and working until judging ends (19 January 2027).

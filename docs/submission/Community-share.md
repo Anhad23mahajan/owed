@@ -80,7 +80,7 @@ We also built some parts for others to reuse. The delay-compensation calculator 
 
 The directory is the table in `docs/agentic_websites.md` of the organisers' repository. Each site is one row, with the columns URL, Name, Description, DevPost Team and Agent URL, and new rows go at the end. Other multi-site projects list each of their sites as a row, so three rows follow. The Owed desk shares no actions with other sites, so its row does not say "callable by peers". The two bank bridges share their read-only actions with the Owed desk only, and their rows say so.
 
-The sites are live, and our 17 December release passed the organisers' Stage 1 check. The Devpost team name goes in once it is chosen [TBD].
+The sites are live and passed the organisers' Stage 1 check on 23 December 2026. The Devpost team name goes in once it is chosen [TBD].
 
 ```
 |https://owed-desk.pages.dev/|Owed|Estimates what a bank in India may owe you when it is late, under Reserve Bank of India rules: a failed UPI, IMPS or ATM transaction, a credit card not closed, a credit report correction or loan property papers returned late. After a consent card for each, it asks two made-up bank sites on their own origins for the selected records, and each record comes back as private context. Plain JavaScript counts the days and rupees, shows the RBI source and the next step, and prepares sample letters for review. Works straight away with a built-in script and no key, or with your own key, which also lets an agent read your own description of a delay. Fictional data. Estimates for guidance only.| [TBD: Devpost team name] |[Link](https://owed-desk.pages.dev/owed_desk.network.json)|

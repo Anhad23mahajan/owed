@@ -56,7 +56,7 @@ The desk and the two demo banks implement the following parts of the organisersâ
 - **Browser execution and site composition (section 3).** The agents run inside the visitor's tab on the organisers' open source runtime, with no server code. Each site publishes the specification's public files (`agent-manifest.json`, its network file and `links.json`) over HTTPS with CORS, plus the optional discovery files `agent-mcp.json` and `.well-known/nsdeploy`. The desk lists the two banks by their network addresses and loads a bank's agent only after the visitor allows it. Each bank's bridge page answers read-only calls from the Owed desk's address only.
 - **Pluggable inference (section 4).** The visitor chooses the model. Out of the box a built-in script needs no key, and with their own key a real model runs the same agents. The tab holds the key in memory and sends it to the selected provider for model calls. That provider may charge for requests.
 - **Security and privacy (section 5).** A record travels between sites as private context and stays out of the model's prompt. The desk counts a returned record only after checking its fields, types and dates.
-- **Checked (section 6).** `npm run check:stage1` runs the organisers' Stage 1 conformance check against all three sites.
+- **Checked (section 6).** On 23 December 2026 all three live sites passed the organisers' Stage 1 conformance check.
 
 ### Challenges we ran into
 
@@ -68,7 +68,7 @@ The rules have many small details, so we put them in code. Card closure counts w
 
 ### Accomplishments we are proud of
 
-Three websites on three addresses work together in one browser tab, on the scripted model or on a visitor's real one. If a visitor declines one bank, the other result still counts, and a browser test checks that Demo Bank Two gets no request until its card is allowed. Every rupee comes from code, and tests check the last allowed day and the first late day for UPI payments and loan papers.
+All three sites pass the organisers' Stage 1 conformance check. Three websites on three addresses work together in one browser tab, on the scripted model or on a visitor's real one. If a visitor declines one bank, the other result still counts, and a browser test checks that Demo Bank Two gets no request until its card is allowed. Every rupee comes from code, and tests check the last allowed day and the first late day for UPI payments and loan papers.
 
 ### What we learned
 
@@ -120,9 +120,9 @@ Allow about two minutes for steps 1 to 6. The steps below are optional.
 ## Good to know
 
 - The demo banks, customer and records are fictional. Use the default mode to try the demo without a key.
-- Owed works straight away with its built-in script and no key. With your own key a real model runs the same agents.
+- Owed works straight away with its built-in script and no key. With your own key a real model runs the same agents. On 23 December 2026 we ran a bank check and "Describe a delay" with one real model on the live desk, and both worked.
 - We checked the rules against RBI documents between 12 and 17 December 2026, and each breakdown links to its RBI source.
-- Our automated browser checks use Chromium, including phone-sized windows.
+- On 23 December 2026 all three live sites passed the organisers' Stage 1 check. Our automated browser checks use Chromium, including phone-sized windows, and we have also tried it by hand on a real phone and in Edge, where it worked.
 - Manual case entries stay in the tab. With a model enabled, your chosen provider receives the description submitted through "Describe a delay" after Owed attempts to mask common identifiers. Check the preview and leave private details out. A bank page can see your IP address when it loads.
 
 ## Third-party material
