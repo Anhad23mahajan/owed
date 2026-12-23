@@ -3,8 +3,7 @@
 import { access } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { resolve,join } from 'node:path';
-import { ROOT, SITES } from '../proxy/stage.mjs';
-import { DEV_ORIGINS } from '../proxy/config.mjs';
+import { ROOT, SITES, settings } from '../proxy/stage.mjs';
 
 const checkout=resolve(process.env.AGENTIC_WEB_DIR||join(ROOT,'../agentic-web'));
 const scripts=join(checkout,'skills/agentify-website/scripts');
@@ -23,7 +22,8 @@ for(const [i,dir] of SITES.entries()){
  run('build_network',dir+'/'+names[i]+'.hocon','--manifest',dir+'/agent-manifest.json','--check');
 }
 if(process.argv.includes('--partners')){
+ const { origins } = settings({local:true, ipv4:process.argv.includes('--ipv4')});
  for(const i of [0,1,2]){
-   run('check_partner',DEV_ORIGINS[i]+'/'+names[i],'--origin',DEV_ORIGINS[i===0?1:0]);
+   run('check_partner',origins[i]+'/'+names[i],'--origin',origins[i===0?1:0]);
  }
 }

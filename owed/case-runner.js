@@ -1,6 +1,7 @@
 import {DeskEngine, StoryEngine, routing} from './agents.js';
 import {BANKS, CHECK, problem, selectCases} from './case-protocol.js';
 import {openCalculation, openStory} from './site-actions.js';
+import {redact} from './intake.js';
 
 function createReview({refs, calculate, draftComplaint, onEvent, onRecord}, signal) {
   const selected = selectCases(refs);
@@ -141,7 +142,8 @@ export async function readStory({text, today, provider, signal, onEvent, timeout
   const limit = AbortSignal.timeout(timeoutMs);
   const controller = new AbortController();
   const stop = AbortSignal.any([controller.signal, limit, ...(signal ? [signal] : [])]);
-  const story = {text, today, cases: null, signal: stop, emit: onEvent};
+  // Even callers that bypass the page preview must pass through redaction.
+  const story = {text: redact(text), today, cases: null, signal: stop, emit: onEvent};
   const engine = new StoryEngine(story, route);
   const task = openStory(story);
   const failed = () => ({cases: [], httpStatus: story.httpStatus,

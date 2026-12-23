@@ -1,87 +1,129 @@
-/* The demo result: two banks and a paper bill addressed to your bank. */
-.title h1 em{display:block;font-style:normal;color:var(--blue)}
-.bill-stage{--one:#0e8f7e;--two:#7445d8;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px) minmax(0,1fr);gap:22px;align-items:start;margin-top:26px;scroll-margin-top:16px}
-
-/* The two banks, each in its own colour. */
-.bill-bank{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-top:64px;transition:transform .25s,box-shadow .25s,opacity .25s}
-.bill-bank[data-state=knock],.bill-bank[data-state=sending]{transform:translateY(-6px);box-shadow:0 14px 30px #1f2d5a22}
-.bill-bank[data-state=knock]{animation:bill-knock .5s ease 2}
-.bill-bank[data-state=out],.bill-bank[data-state=declined]{opacity:.7}
-.bill-bank-top{padding:15px 18px;color:#fff;background:linear-gradient(135deg,#0a7566,var(--one))}
-.bill-bank.two .bill-bank-top{background:linear-gradient(135deg,#5a2fc0,var(--two))}
-.bill-bank-top h3{color:#fff;font-size:1.04rem}
-.bill-bank-top small{display:block;margin-top:2px;font-size:.79rem;opacity:.92}
-.bill-bank-body{padding:14px 18px 16px;font-size:.87rem}
-.bill-status{margin:0 0 10px;min-height:2.9em;font-weight:600;color:var(--ink);line-height:1.45}
-.bill-bank ul{list-style:none;margin:0 0 10px;padding:0}
-.bill-bank li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px dashed var(--line);color:var(--muted)}
-.bill-bank code{font-size:.8rem;color:var(--ink);white-space:nowrap}
-
-/* The bill. The torn edge is a mask, so the shadow sits on the parent. */
-.bill-paper{filter:drop-shadow(0 14px 24px #1f2d5a29) drop-shadow(0 1px 2px #1f2d5a1f)}
-.bill-face{min-height:520px;padding:24px 24px 36px;background:#fffdf5;color:#1b2440;font-family:"Courier New",ui-monospace,monospace;
-  -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/18px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/18px 100%}
-.bill-face.turn{animation:bill-turn .45s ease}
-.bill-face.shake{animation:bill-shake .3s .3s}
-.bill-kicker{font-size:.76rem;letter-spacing:.16em;color:#6b6650;text-transform:uppercase}
-.bill-to{margin:2px 0;font-size:1.55rem;font-weight:700}
-.bill-rule{margin:14px 0;border:0;border-top:2px dashed #cfc8ad}
-.bill-lines{min-height:150px}
-.bill-empty{margin:0;font-size:.86rem;color:#6b6650}
-.bill-line{margin:0 0 15px;padding-left:10px;border-left:3px solid #0e8f7e}
-.bill-line.two{border-left-color:#7445d8}
-.bill-stage.solo{grid-template-columns:minmax(0,480px);justify-content:center}
-.bill-line.mine{border-left-color:#224de4}
-.bill-line.mine .bill-ticks{color:#224de4}
-.bill-line.waiting{display:none}
-.bill-line.print{animation:bill-print .45s ease}
-.bill-line-top{display:flex;justify-content:space-between;gap:10px;font-size:.95rem;font-weight:700}
-.bill-line-top b{white-space:nowrap}
-.bill-detail{margin:3px 0 0;font-size:.76rem;line-height:1.45;color:#6b6650}
-.bill-ticks{margin-top:4px;font-size:.92rem;font-weight:700;letter-spacing:1px;overflow-wrap:anywhere;color:#0e8f7e}
-.bill-line.two .bill-ticks{color:#7445d8}
-.bill-working{font-size:.82rem}
-.bill-line.skipped{border-left-color:#cfc8ad;color:#6b6650}
-.bill-line.skipped .bill-line-top{text-decoration:line-through}
-.bill-total-row{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px;font-weight:700}
-.bill-total{font-size:2.15rem;letter-spacing:-.02em}
-.bill-foot{display:flow-root}
-.bill-foot p{margin:14px 0 0;font-size:.69rem;line-height:1.55;color:#6b6650}
-.bill-stamp{float:right;margin:14px 10px 8px 14px;padding:2px 15px;border:5px double #cf2b2b;border-radius:12px;color:#cf2b2b;font-size:2.15rem;font-weight:800;letter-spacing:.18em;transform:rotate(-12deg);mix-blend-mode:multiply}
-.bill-stamp.thump{animation:bill-thump .45s cubic-bezier(.2,1.6,.4,1) backwards}
-.bill-letter{max-height:640px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem;line-height:1.55}
-.bill-controls{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:16px}
-.bill-slip{position:fixed;z-index:3;padding:10px 14px;background:#fff6d8;border:1px solid #e8cf7a;border-radius:10px;color:#3d3210;font-size:.8rem;font-weight:700;box-shadow:0 12px 26px #0003;pointer-events:none}
-.bill-slip small{display:block;font-weight:500;color:#7a6320}
-
-/* The permission card takes the colour of the bank that is asking. */
-dialog[data-bank]{border-top:8px solid #0e8f7e}
-dialog[data-bank=two]{border-top-color:#7445d8}
-dialog[data-bank] .dialog-top h2::before{content:"Knock knock";display:block;margin-bottom:3px;font-size:.75rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#0a7566}
-dialog[data-bank=two] .dialog-top h2::before{color:#6a39cc}
-
-@keyframes bill-knock{0%,100%{translate:0}20%{translate:-7px}40%{translate:7px}60%{translate:-4px}80%{translate:4px}}
-@keyframes bill-print{from{opacity:0;transform:translateY(-10px);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:none;clip-path:inset(0)}}
-@keyframes bill-thump{from{opacity:0;transform:rotate(-12deg) scale(3)}to{opacity:1;transform:rotate(-12deg) scale(1)}}
-@keyframes bill-shake{25%{transform:translateY(5px)}55%{transform:translateY(-3px)}}
-@keyframes bill-turn{from{opacity:.4;transform:perspective(1400px) rotateY(80deg)}to{opacity:1;transform:none}}
-
-@media(max-width:980px){
-  .bill-stage{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-  .bill-bank{margin-top:0}
-  .bill-wrap{grid-column:1/-1;order:3;justify-self:center;width:100%;max-width:520px}
+/* The carved backing and machine stay separate from the printable document. */
+.bill-wrap{
+ --ink-paper:#142f27;--print:#4c625a;--paper:#fffef6;--tint:#bcdccb;
+ position:relative;isolation:isolate;border-radius:26px;scroll-margin-top:18px;
+ padding:82px 12.5% 47px;
+ background:linear-gradient(145deg,#dcefe0,transparent 40%),linear-gradient(12deg,#a5d1bc,#c1e1cd 60%,#b4d5c3);
+ box-shadow:0 1px 1px #112e2010,inset 0 0 0 1px #25473419;
 }
-@media(max-width:590px){
-  .bill-bank-top{padding:11px 12px}
-  .bill-bank-top small,.bill-bank ul{display:none}
-  .bill-bank-body{padding:10px 12px 12px;font-size:.8rem}
-  .bill-status{min-height:4.4em}
-  .bill-face{min-height:440px;padding:18px 15px 32px}
-  .bill-to{font-size:1.35rem}
-  .bill-total{font-size:1.85rem}
-  .bill-stamp{font-size:1.6rem}
-  .bill-letter{max-height:none}
+.bill-wrap:before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:url(engraving.svg) center /100% 100% no-repeat;opacity:.82}
+[data-theme=dark] .bill-wrap{background:linear-gradient(145deg,#255649,#42785e);box-shadow:inset 0 0 0 1px #ffffff19}
+[data-theme=dark] .bill-wrap:before{filter:brightness(1.55);opacity:.5}
+.printer{position:relative;isolation:isolate;color:var(--ink-paper)}
+.casing{position:absolute;top:-50px;left:-8.5%;width:117%;height:82px;z-index:-1;
+ border-radius:19px;border:1px solid #0c493aba;
+ background:linear-gradient(160deg,#fff2,transparent 34%),linear-gradient(#2c7963 1%,#1f684f 8%,#195e4e 42%,#074232 92%,#073428);
+ box-shadow:0 7px 0 -2px #0a3f31,0 9px 0 -3px #052f26,inset 0 2px #ffffff52,inset 1px 0 #ffffff3b,inset -2px 1px #001e233b,0 12px 15px #153f2e55}
+.casing:before{content:"";position:absolute;left:3.5%;right:3.5%;height:16px;top:41px;border-radius:14px;
+ background:#041d18;box-shadow:0 1px #489274,0 -2px #002f2197,0 0 0 4px #114435,0 1px 0 5px #8cbea149,inset 1px 4px 6px #0009}
+.casing:after{content:"";position:absolute;inset:0;border-radius:inherit;background:repeating-linear-gradient(90deg,#fff1 0 .6px,transparent .6px 3px);opacity:.22}
+.casing i{position:absolute;left:6%;top:15px;height:11px;width:54px;opacity:.85;
+ background:repeating-linear-gradient(90deg,#07362a 0 2px,#68a792 2px 3px,transparent 3px 6px);border-radius:2px}
+.casing b,.casing b:before,.casing b:after{position:absolute;display:block;border-radius:50%;width:8px;height:8px}
+.casing b{right:6%;top:17px;background:#b1ffbb;box-shadow:0 0 10px #7fffaa,inset 0 1px white,0 0 0 2px #063528}
+.casing b:before,.casing b:after{content:"";right:16px;top:0;background:#103d30;box-shadow:0 1px #4d8c75,inset 0 1px 1px #09251b}
+.casing b:after{right:32px}
+.running .casing b{background:#ffd373;box-shadow:0 0 9px #ffca5070,0 0 0 2px #063528}
+.casing .lamp{position:absolute;top:19px;width:40px;height:3px;left:calc(50% - 20px);background:linear-gradient(#cf9b55,#ffe192);box-shadow:0 1px #213c25;border-radius:3px}
+.bill-paper{position:relative;padding:25px 8.3% 23px;background:linear-gradient(180deg,#879b88 0,#ebece0 8px,var(--paper) 27px);
+ filter:drop-shadow(0 13px 12px #12392132) drop-shadow(0 2px 2px #1237211c);overflow-wrap:anywhere}
+.bill-paper:after{content:"";position:absolute;top:calc(100% - .6px);left:0;width:100%;height:8px;
+ background:linear-gradient(135deg,var(--paper) 50%,transparent 51%) 0 0/14px 100%,linear-gradient(225deg,var(--paper) 50%,transparent 51%) 0 0/14px 100%}
+.coin{position:absolute;bottom:25px;right:4.5%;width:17%;height:auto;transform:rotate(16deg);filter:drop-shadow(3px 7px 4px #452e0750);transition:transform .34s ease-out;pointer-events:none}
+.bill-wrap:hover .coin{transform:rotate(9deg) translateY(-3px)}
+.bill-kicker,.bill-state,.ticket-id,.bill-sub{font:600 .71rem/1.4 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--print)}
+.bill-kicker,.bill-pending,.bill-line-top,.bill-total-row{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.bill-head{text-align:center;margin:15px 0 16px}
+.bill-head img{display:block;width:min(73%,236px);height:auto;margin:0 auto 10px}
+.bill-to{font:555 clamp(1.65rem,2.63vw,2.37rem)/1.04 var(--serif);letter-spacing:-.047em}
+.bill-sub{font-size:.67rem;font-weight:540;letter-spacing:.17em;margin-top:5px}
+.bill-rule{margin:15px 0;border:none;height:1.4px;background:repeating-linear-gradient(90deg,#92a597 0 5px,transparent 5px 9px)}
+.bill-pending,.bill-line{font-size:.965rem;font-weight:595;line-height:1.4;padding:10px 0}
+.bill-pending b{font:540 1.16rem var(--mono)}
+.bill-pending small,.bill-detail,.bill-working{display:block;font:400 .78rem/1.5 var(--mono);color:var(--print);margin:3px 0 0;text-wrap:pretty}
+.bill-total-row{font-size:1.22rem;font-weight:635;letter-spacing:-.04em;align-items:center;flex-wrap:wrap}
+.bill-total{font-size:1.57rem;letter-spacing:-.045em;color:#006148;line-height:1.25;font-weight:670;font-variant-numeric:tabular-nums}
+.bill-foot{display:flex;gap:12px;align-items:center;margin-top:13px;min-height:35px}
+.bill-foot p{margin:0;font-size:.774rem;line-height:1.45;color:var(--print)}
+.bill-state{display:inline-flex;gap:6px;align-items:center;white-space:nowrap;font-size:.68rem;letter-spacing:.04em;font-weight:bold;color:#7e4c0a;background:#ffedbd;border-radius:6px;padding:6px 8px}
+.bill-state:before{content:"";width:6px;height:6px;border-radius:50%;background:#bf7616}
+.bill-stamp{white-space:nowrap;flex-shrink:0;border:3px double #016349;border-radius:5px;padding:5px 8px;transform:rotate(-8deg);color:#016349;font:800 1.21rem/1 var(--mono);letter-spacing:.06em}
+.ticket-id{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:.62rem;font-weight:500;letter-spacing:.13em;margin-top:22px}
+.ticket-id span{width:150px;max-width:75%;height:24px;background:repeating-linear-gradient(90deg,#22362c 0 2px,transparent 2px 4px,#22362c 4px 5px,transparent 5px 7px,#22362c 7px 10px,transparent 10px 11px,#22362c 11px 13px,transparent 13px 17px,#22362c 17px 18px,transparent 18px 20px,#22362c 20px 21px,transparent 21px 22px)}
+.bill-line-top button{font:inherit;display:inline;letter-spacing:-.015em;text-align:left;line-height:1.45;color:#07523e}
+.bill-line-top button:hover{text-decoration:underline;text-underline-offset:3px}
+.bill-line:has(button){cursor:pointer;position:relative}
+.bill-line-top button:after{content:"";position:absolute;inset:0}
+.bill-line-top button svg{display:inline;width:14px;height:14px;vertical-align:-2px;transition:transform .2s}
+.bill-line-top button:hover svg{transform:translateX(2px)}
+.bill-line-top b{font-weight:710;white-space:nowrap}
+.bill-line+.bill-line{border-top:1px dotted #a8b5ab}
+.bill-line.skipped{color:#7d4e16}
+.bill-note{color:var(--print);margin-top:4px;font-size:.78rem;font-weight:490}
+.bill-working{font-weight:bold;color:var(--ink-paper);margin:0}
+.bill-math{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:7px 0 1px}
+.bill-ticks{color:#006651;font:italic 800 .83rem/1 var(--mono);letter-spacing:-2px;overflow-wrap:anywhere}
+.bill-line.waiting{visibility:hidden}
+.bill-wrap:has(.bill-controls){padding-top:17px}
+.bill-wrap:has(.bill-controls) .casing{top:-22px;height:52px;border-radius:14px}
+.bill-wrap:has(.bill-controls) .casing:before{top:13px}
+.bill-wrap:has(.bill-controls) .casing>*{display:none}
+.bill-wrap:has(.bill-controls) .bill-head img{width:min(56%,150px)}
+.bill-controls{position:relative;margin:0 -8% 40px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.bill-controls .btn{font-size:.83rem;min-height:42px;padding:0 14px}
+.bill-controls .working-label{display:inline-flex;align-items:center;gap:8px;font-weight:590;font-size:.87rem;color:#143a2d}
+[data-theme=dark] .working-label{color:white}
+.bill-controls [data-go=stop]{color:var(--red)}
+.running .bill-controls .working-label:before{content:"";border:2px solid currentColor;width:12px;height:12px;border-radius:50%;border-right-color:transparent}
+.bill-letter{margin-top:17px;white-space:pre-wrap;font:400 .92rem/1.62 Inter,sans-serif;max-height:550px;overflow:auto;padding-right:9px;scrollbar-width:thin;scrollbar-color:#97a797 transparent}
+.bill-slip{position:fixed;pointer-events:none;background:#fffef5;z-index:5;padding:13px 18px;box-shadow:0 6px 20px #173c2c30;color:#005b43;border:1px dashed #7ca38c;font:650 .8rem var(--mono);border-radius:5px}
+.bill-slip small{display:block;margin-top:6px}
+@media (prefers-reduced-motion:no-preference){
+ .bill-line.print{animation:feed .28s ease-out}
+ .running .working-label:before{animation:spin .8s linear infinite}
+ .running .casing{animation:pulse 1.3s ease-in-out alternate infinite}
+ .bill-stamp.thump{animation:stamp .38s ease-out}
+ .turn{animation:flip-paper .32s ease-out}
+ @keyframes flip-paper{from{transform:perspective(770px) rotateY(-54deg);opacity:.23}}
+ @keyframes feed{from{opacity:0;transform:translateY(-10px)}}
+ @keyframes spin{to{transform:rotate(360deg)}}
+ @keyframes pulse{to{filter:brightness(1.17)}}
+ @keyframes stamp{from{opacity:0;transform:scale(2.4) rotate(-15deg)}70%{transform:scale(.93) rotate(-7deg)}}
 }
-@media(prefers-reduced-motion:reduce){
-  .bill-bank[data-state],.bill-face,.bill-face.turn,.bill-face.shake,.bill-line.print,.bill-stamp.thump{animation:none}
+@media(min-width:941px) and (max-height:800px){
+ .bill-wrap{padding-block:72px 34px}.bill-head img{width:61%;margin-bottom:7px}.bill-head{margin-block:8px 13px}.bill-paper{padding-block:23px 19px}.bill-pending{padding-block:7px}.bill-rule{margin-block:12px}.ticket-id{margin-top:16px}
+}
+@media(max-width:1120px){
+ .bill-wrap{padding-inline:10.5%}.bill-controls .btn{padding-inline:11px}.coin{bottom:20px;right:3.5%}
+}
+@media(max-width:940px){
+ .bill-wrap{padding-inline:12%;padding-block:80px 42px}.bill-letter{max-height:none}
+ .bill-to{font-size:clamp(1.65rem,5.4vw,2.4rem)}
+}
+@media(max-width:560px){
+ .bill-wrap{padding:61px 8% 34px;border-radius:18px}
+ .casing{top:-39px;left:-5%;width:110%;height:66px;border-radius:14px}
+ .casing:before{top:32px;left:2.5%;right:2.5%;height:13px}.casing i{top:11px;height:8px;width:42px}.casing b{top:11px}.casing .lamp{top:13px}
+ .coin{width:19%;right:2.2%}
+ .bill-paper{padding:21px 6.5% 20px}
+ .bill-kicker{font-size:.65rem}.bill-head{margin:13px 0}.bill-sub{font-size:.59rem}
+ .bill-pending,.bill-line{font-size:.86rem}.bill-detail,.bill-working,.bill-pending small{font-size:.72rem}.bill-total{font-size:1.28rem}.bill-total-row{font-size:1.07rem}
+ .bill-foot{gap:8px;flex-wrap:wrap}.bill-foot p{flex:1;min-width:130px;font-size:.71rem}.bill-state{font-size:.62rem}
+ .bill-controls{margin:0 -5% 38px;gap:6px}.bill-controls .btn{font-size:.78rem;min-height:41px;padding-inline:9px;gap:6px}
+ .bill-wrap:has(.bill-controls){padding-top:13px}
+ .paper-print span{display:none}.paper-print.btn{width:41px}
+ .bill-controls:has([data-go=billcopy]:not([hidden])) [data-go=flip] svg{display:none}
+ .bill-letter{font-size:.86rem}
+}
+@media(max-width:379px){
+ .bill-wrap{padding-inline:6%}.bill-to{font-size:1.46rem}
+ .bill-controls .btn{font-size:.736rem;padding-inline:7px}
+}
+@media print{
+ :root,body,.bill-paper,.bill-wrap{background:white!important;color:black!important;color-scheme:light}
+ body:has(#print-draft)>:not(#print-draft),header,footer.shell,dialog,.skip,#toast,.desk-left,.bill-controls,main:has(.bill-stage)>:not(.bill-stage),.casing,.bill-wrap:before,.bill-paper:after,.coin,.bill-line-top svg{display:none!important}
+ #print-draft{display:block!important;white-space:pre-wrap;overflow-wrap:anywhere;font:12pt/1.5 Inter,sans-serif}
+ body:has(dialog[open]){overflow:visible}
+ main.shell,.bill-stage,.bill-wrap,.bill-wrap:has(.bill-controls),.printer,.bill-paper,.bill-letter{display:block;margin:0;max-width:none;width:100%;filter:none;border:0;padding:0;height:auto;max-height:none;overflow:visible;box-shadow:none}
+ .bill-letter{white-space:pre-wrap;font-size:11pt;line-height:1.45}.bill-line,.bill-total-row{break-inside:avoid}
 }

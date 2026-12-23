@@ -21,9 +21,24 @@ function call(handler, host, url, method = 'GET') {
   });
 }
 
+test('IPv4-only checks keep three separate origins on checker-supported loopback names', async () => {
+  const config = settings({ local: true, ipv4: true });
+  const [desk, first, second] = config.origins;
+  assert.deepEqual(config.origins, ['http://127.0.0.1:8080', 'http://localhost:8081', 'http://localhost:8083']);
+  assert.equal(new Set(config.origins).size, 3);
+  const serveDesk = await handlerFor('owed', config);
+  const serveBank = await handlerFor('bank-two', config);
+  const manifest = await call(serveDesk, new URL(desk).host, '/agent-manifest.json');
+  assert.equal(manifest.status, 200);
+  assert.deepEqual(JSON.parse(manifest.body).allowed_peers.toSorted(), [first, second]);
+  const bridge = await call(serveBank, new URL(second).host, '/bridge/bridge-actions.js');
+  assert.equal(bridge.status, 200);
+  assert.ok(bridge.body.includes(desk));
+  assert.equal((await call(serveBank, new URL(first).host, '/')).status, 403);
+});
+
 test('separate loopback hosts and closed partner allowlists survive local rewriting', async () => {
   assert.deepEqual(local.origins, ['http://127.0.0.1:8080', 'http://localhost:8081', 'http://[::1]:8083']);
-  assert.equal(settings({local: true, ipv4: true}).origins[2], 'http://127.0.0.2:8083');
   for (const [i, site] of SITES.entries()) {
     const files = await snapshot(ROOT, site, local);
     const manifest = JSON.parse(files.get('agent-manifest.json'));

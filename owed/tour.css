@@ -1,11 +1,11 @@
 /* The native popover handles outside clicks and Escape. */
 #guide-button{width:auto;padding:0 7px;gap:7px;border-radius:9px}
 #guide-button span{display:inline}
-body:has(#guide-menu:popover-open) #guide-button{background:#edf2ff;color:var(--blue)}
+body:has(#guide-menu:popover-open) #guide-button{background:var(--wash);color:var(--blue)}
 #guide-menu{
   position:fixed;inset:66px max(5.5%,calc((100% - 1120px)/2)) auto auto;
   margin:0;width:min(310px,calc(100vw - 24px));max-height:calc(100dvh - 80px);
-  padding:9px;border:1px solid var(--line);border-radius:18px;background:#fff;color:var(--ink);
+  padding:9px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);
   box-shadow:0 14px 42px #112b5a23,0 2px 7px #112b5a0d;overscroll-behavior:contain;
 }
 #guide-menu button{
@@ -13,14 +13,14 @@ body:has(#guide-menu:popover-open) #guide-button{background:#edf2ff;color:var(--
   font-size:.93rem;line-height:1.4;letter-spacing:-.01em;font-weight:540;gap:12px;
   padding:9px 12px;text-align:left;
 }
-#guide-menu svg{width:20px;height:20px;color:#516481}
-#guide-menu button:hover{background:#f3f6fb}
-#guide-menu .guide-start{background:#edf3ff;color:#1641c5;padding:13px 12px;border-radius:12px}
-#guide-menu .guide-start:hover{background:#e0ebff}
+#guide-menu svg{width:20px;height:20px;color:var(--muted)}
+#guide-menu button:hover{background:var(--wash)}
+#guide-menu .guide-start{background:var(--wash);color:var(--green);padding:13px 12px;border-radius:12px}
+#guide-menu .guide-start:hover{background:var(--wash)}
 #guide-menu .guide-start svg{width:26px;height:26px;color:var(--blue)}
 .guide-start strong,.guide-start small{display:block}
 .guide-start strong{font-size:1rem;letter-spacing:-.02em;font-weight:670}
-.guide-start small{margin-top:3px;color:#4c628a;font-size:.875rem;font-weight:440}
+.guide-start small{margin-top:3px;color:var(--muted);font-size:.875rem;font-weight:440}
 .guide-label{font-size:.82rem;font-weight:630;margin:15px 12px 4px}
 .guide-links{border-top:1px solid var(--line);margin-top:7px;padding-top:6px}
 #guide-wait{margin:7px 12px;font-size:.9rem}
@@ -38,14 +38,14 @@ html:has(#tour[open]){overflow:hidden}
 }
 .tour-ring{
   position:absolute;border-radius:15px;pointer-events:none;
-  box-shadow:0 0 0 2px white,0 0 0 5px #426eff,0 0 0 150vmax rgb(8 22 54 / .55);
+  box-shadow:0 0 0 2px white,0 0 0 5px var(--green),0 0 0 150vmax rgb(2 25 19 / .62);
 }
 .tour-bubble{
-  position:absolute;width:min(358px,calc(100% - 24px));background:white;border-radius:19px;
+  position:absolute;width:min(358px,calc(100% - 24px));background:var(--surface);border-radius:19px;
   box-shadow:0 15px 48px #07132a48,0 3px 9px #07132a17;
 }
 .tour-bubble::before{
-  content:"";position:absolute;width:16px;height:16px;background:white;transform:rotate(45deg);
+  content:"";position:absolute;width:16px;height:16px;background:var(--surface);transform:rotate(45deg);
   border-radius:3px;pointer-events:none;
 }
 .tour-bubble[data-side=below]::before{left:calc(var(--tip) - 8px);top:-7px}
@@ -54,15 +54,15 @@ html:has(#tour[open]){overflow:hidden}
 .tour-bubble[data-side=right]::before{top:calc(var(--tip) - 8px);left:-7px}
 .tour-panel{position:relative;overflow:auto;overscroll-behavior:contain;padding:20px 22px;border-radius:inherit}
 .tour-top{display:flex;align-items:center;gap:12px;min-height:26px;padding-right:36px}
-#tour-step{font-size:.875rem;color:#1947d7;font-weight:660}
-.tour-track{width:88px;height:5px;border-radius:8px;background:#e7edfc;overflow:hidden}
-.tour-track span{height:100%;display:block;background:#315bea;border-radius:8px;transition:width .2s ease-out}
-#tour-title{margin:12px 0 7px;font-size:1.25rem;letter-spacing:-.032em}
-#tour-copy{font-size:1rem;line-height:1.5;color:#465673;margin:0}
+#tour-step{font-size:.875rem;color:var(--green);font-weight:660}
+.tour-track{width:88px;height:5px;border-radius:8px;background:var(--wash);overflow:hidden}
+.tour-track span{height:100%;display:block;background:var(--green);border-radius:8px;transition:width .2s ease-out}
+#tour-title{margin:12px 0 7px;font:560 1.7rem/1.12 var(--serif);letter-spacing:-.035em}
+#tour-copy{font-size:1rem;line-height:1.5;color:var(--muted);margin:0}
 #tour .close{position:absolute;top:15px;right:16px}
 .tour-controls{display:flex;align-items:center;gap:9px;margin-top:20px;justify-content:flex-end;flex-wrap:wrap}
 .tour-controls .btn{min-width:78px;padding:0 14px;min-height:41px}
-.tour-controls [data-tour=skip]{margin-right:auto;min-height:41px;font-weight:550;color:#536582;font-size:.9rem}
+.tour-controls [data-tour=skip]{margin-right:auto;min-height:41px;font-weight:550;color:var(--muted);font-size:.9rem}
 .tour-controls [data-tour=skip]:hover{color:var(--blue);text-decoration:underline}
 @media(max-width:370px),(max-height:420px){
   .tour-panel{padding:15px 16px}

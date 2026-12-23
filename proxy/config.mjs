@@ -8,6 +8,7 @@ export const DEV_ORIGINS = [
   "http://127.0.0.1:8080",
   "http://localhost:8081",
   "http://[::1]:8083",
-  "http://127.0.0.2:8083",
+  // Alternate IPv4 origin for Bank Two. The official checker accepts localhost.
+  "http://localhost:8083",
 ];
 export const LOCAL_WORKER = "http://127.0.0.1:8787";

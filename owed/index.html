@@ -6,9 +6,12 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https:; frame-src https:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Owed · Bank delay compensation</title>
+<link rel="preload" href="./newsreader.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="./logo.svg"><link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./tour.css">
 <link rel="stylesheet" href="./bill.css">
+<link rel="stylesheet" href="./views.css">
+<link rel="modulepreload" href="./views.js">
 <link rel="modulepreload" href="./rules.js"><link rel="modulepreload" href="./intake.js"><link rel="modulepreload" href="./evidence.js"><link rel="modulepreload" href="./case-runner.js"><link rel="modulepreload" href="./tour.js"><link rel="modulepreload" href="./bill.js"><link rel="modulepreload" href="./agents.js"><link rel="modulepreload" href="./case-protocol.js"><link rel="modulepreload" href="./site-actions.js"><link rel="modulepreload" href="./runtime/engine.js"><link rel="modulepreload" href="./runtime/remote.js"><link rel="modulepreload" href="./runtime/actions.js"><link rel="modulepreload" href="./runtime/action-transport.js"><link rel="modulepreload" href="./runtime/hocon.js"><link rel="modulepreload" href="./runtime/kernel.js"><link rel="modulepreload" href="./runtime/model.js"><link rel="modulepreload" href="./runtime/llm.js"><link rel="modulepreload" href="./runtime/sandbox.js"><link rel="modulepreload" href="./runtime/trace.js"><link rel="modulepreload" href="./runtime/runner.js"><link rel="modulepreload" href="./runtime/cruse.js"><link rel="modulepreload" href="./runtime/turn-control.js"><link rel="modulepreload" href="./runtime/mcp.js"><link rel="modulepreload" href="./runtime/execution-stream.js"><link rel="modulepreload" href="./runtime/form-actions.js"><link rel="modulepreload" href="./runtime/discovered-actions.js"><link rel="modulepreload" href="./runtime/web-crypto.js"><link rel="modulepreload" href="./runtime/generated/graph.gen.mjs"><link rel="modulepreload" href="./runtime/generated/validation.gen.mjs"><link rel="modulepreload" href="./runtime/provider-error.js"><link rel="modulepreload" href="./runtime/provider-http-error.js"><link rel="modulepreload" href="./runtime/trusted-types.js">
 <script type="module" src="./app.js"></script>
 </head>
@@ -16,8 +19,10 @@
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="shell bar">
 <a class="brand" href="#overview"><img src="logo.svg" width="37" height="37" alt="">Owed</a>
-<nav aria-label="Main"><a href="#overview">Overview</a><a href="#rules">RBI rules</a><a href="#activity">Activity</a></nav>
-<div class="actions"><button id="guide-button" popovertarget="guide-menu" class="plain help"><i data-icon="help"></i><span>How to use</span></button><b></b><button class="plain" data-go="settings" aria-label="Agent settings" title="Agent settings"><i data-icon="settings"></i></button></div>
+<nav aria-label="Main"><a href="#overview"><i data-icon="grid"></i>Overview</a><a href="#rules"><i data-icon="book"></i>RBI rules</a><a href="#activity"><i data-icon="activity"></i>Activity</a></nav>
+<div class="actions"><button id="guide-button" popovertarget="guide-menu" class="plain help"><i data-icon="help"></i><span>How to use</span></button><b></b>
+<button class="plain theme" type="button" aria-label="Dark theme" title="Toggle dark theme" aria-pressed="false"><i data-icon="moon"></i></button>
+<button class="plain" data-go="settings" aria-label="Agent settings" title="Agent settings"><i data-icon="settings"></i></button></div>
 </div></header>
 <section popover="auto" id="guide-menu" aria-label="How to use Owed">
   <button class="guide-start" data-tour-start="demo"><i data-icon="play"></i><span><strong>Start guided tour</strong><small>Explore Owed step by step</small></span></button>
@@ -50,5 +55,6 @@
     </div>
   </div>
 </dialog>
+<div id="announce" role="status" class="sr"></div>
 <div role="status" id="toast" hidden></div>
 </body></html>

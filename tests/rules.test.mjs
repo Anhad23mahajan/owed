@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calculate, escalation } from "../owed/rules.js";
+import { calculate, escalation, remainingCompensation } from "../owed/rules.js";
 
 const asOf = "2026-12-19";
 const merchant = {
   id: "M-1", type: "merchant", date: "2026-12-10", resolved: null,
-  paid: 0, eligible: true, fault: "unknown", lost: false
+  paid: 0, eligible: true, domestic: true, fault: "unknown", lost: false
 };
 const papers = { ...merchant, id: "L-1", type: "papers", date: "2026-11-09", fault: "bank" };
 const transfer = { ...merchant, id: "T-1", type: "transfer", payee: "beneficiary" };
@@ -221,13 +221,14 @@ test("the bank owes assistance with lost originals even before any penalty start
   assert.match(pending.next, /reason/);
 });
 
-test("card estimate excludes Sundays and second and fourth Saturdays only", () => {
+test("card estimate excludes Sundays, second and fourth Saturdays and national holidays", () => {
   // First, second, third, fourth and fifth Saturdays respectively.
   for (const [date, expected] of [
     ["2026-12-01", "2026-12-09"], ["2026-12-07", "2026-12-16"],
     ["2026-12-14", "2026-12-22"], ["2026-12-21", "2026-12-30"],
     ["2026-08-24", "2026-09-01"],
-    // National holidays (2 October and 15 August) are not working days.
+    // 24–26 January combines a fourth Saturday, a Sunday and Republic Day.
+    ["2026-01-16", "2026-01-27"],
     ["2026-10-01", "2026-10-12"], ["2026-08-10", "2026-08-19"]
   ]) {
     const result = calculate({ ...card, date }, "2027-01-01");
@@ -272,6 +273,7 @@ test("one correction complaint uses the date the corrected report was sent", () 
   assert.equal(run(report, { paid: 200 }).outstanding, 100);
   assert.equal(run(report, { paid: 300 }).status, "paid");
   assert.equal(run(report, { eligible: null }).status, "uncertain");
+  assert.match(run(report, { eligible: null }).next, /35\(12\)/);
   assert.equal(run(report, { eligible: false }).outstanding, 0);
 });
 
@@ -301,4 +303,28 @@ test("ATM and IMPS follow rows 1(a) and 3(a) of the 2019 circular", () => {
   assert.deepEqual([run(imps).dueDate, run(imps).daysLate, run(imps).outstanding], ["2026-12-18", 1, 100]);
   assert.equal(run(imps, { payee: "unknown" }).status, "uncertain");
   assert.equal(run(imps, { payee: "sender" }).outstanding, 100);
+});
+
+test("payment eligibility requires an explicit domestic transaction", () => {
+  for (const type of ["merchant", "transfer", "atm", "imps"]) {
+    const record = { ...merchant, type, payee: "beneficiary" };
+    delete record.domestic;
+    const missing = run(record);
+    assert.equal(missing.status, "uncertain", type);
+    assert.equal(missing.outstanding, null, type);
+    assert.equal(run(record, { domestic: null }).outstanding, null, type);
+    assert.equal(run(record, { domestic: false }).status, "ineligible", type);
+    assert.equal(run(record, { domestic: true }).status, "eligible", type);
+    if (type === "atm") assert.match(missing.next, /ATM/);
+  }
+});
+
+test("each step of a partly compensated receipt shows only the net balance", () => {
+  const record = { ...merchant, paid: 100 };
+  const result = calculate(record, asOf);
+  const frames = [1, 2, 3, 4].map(days => remainingCompensation(days, result.rate, record.paid));
+  assert.deepEqual(frames, [0, 100, 200, 300]);
+  assert.equal(frames.at(-1), result.outstanding);
+  assert.equal(remainingCompensation(1, result.rate, 500), 0);
+  assert.equal(remainingCompensation(1, result.rate), 100);
 });

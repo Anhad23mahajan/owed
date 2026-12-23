@@ -105,6 +105,10 @@ async function offlineFetch(url, options = {}) {
     });
   }
   state.assets.push({ url, auth, consented: state.consent.has(site), body: options.body });
+  if (state.pauseAsset?.url === new URL(url).href) {
+    state.pauseAsset.started.resolve();
+    await state.pauseAsset.release.promise;
+  }
   if (['https://provider.example/agent-manifest.json', 'https://worker.example/agent-manifest.json',
     'https://generativelanguage.googleapis.com/agent-manifest.json'].includes(url)) {
     return new Response(null, { status: 404 });
@@ -502,6 +506,32 @@ test('Stopping while a bank is asking keeps earlier records and declines nothing
   assert.deepEqual(state.peers.map(p => p.bank), [first]);
 });
 
+for (const path of ['/agent-manifest.json', '/demo_bank_one.network.json', '/links.json']) {
+  test('Stop during ' + path + ' prevents follow-up partner requests', async () => {
+    const stop = new AbortController();
+    const paused = state.pauseAsset = {
+      url: first + path, started: Promise.withResolvers(), release: Promise.withResolvers()
+    };
+    const check = run({ refs: { payment_ref: defaults.payment_ref }, signal: stop.signal });
+    await Promise.race([paused.started.promise, check.then(() => assert.fail('Expected the partner asset to load'))]);
+    stop.abort();
+    assert.equal((await check).errors.payment, 'CANCELLED');
+    const count = state.assets.length;
+    paused.release.resolve();
+    await new Promise(done => setImmediate(done));
+    assert.equal(state.assets.length, count);
+    assert.deepEqual(state.bridges, []);
+    assert.deepEqual(state.calculations, []);
+  });
+}
+
+test('partner origin checks apply to the manifest actually loaded', async () => {
+  await run();
+  for (const bank of [first, second]) {
+    assert.equal(state.assets.filter(asset => asset.url === bank + '/agent-manifest.json').length, 1);
+  }
+});
+
 test('The activity events name models and tools without any record details', async () => {
   await run({ provider: byok });
   const seen = type => state.events.filter(e => e.type === type);
@@ -553,6 +583,16 @@ test('Reading a story can be cancelled or can time out', async () => {
   setTimeout(() => stop.abort(), 50);
   assert.equal((await read({ signal: stop.signal })).error, 'CANCELLED');
   assert.equal((await read({ timeoutMs: 100 })).error, 'TIMEOUT');
+});
+
+test('the reader masks identifiers at the provider boundary even for a direct call', async () => {
+  state.slip = suggest([]);
+  await read({ text: 'UPI failed on 2026-12-01. IFSC ZZZZ0TEST01 and ID ००००\n००००  ००००.' });
+  assert.equal(state.modelCalls.length, 1);
+  const { body } = state.modelCalls[0];
+  assert.equal(body.messages.at(-1).content, 'UPI failed on 2026-12-01. IFSC [number] and ID [number].');
+  assert.doesNotMatch(JSON.stringify(body), /ZZZZ0TEST01|०/);
+  assert.doesNotMatch(JSON.stringify(state.events), /ZZZZ0TEST01|०/);
 });
 
 test('A story never goes to a model without the visitor\'s own key', async () => {

@@ -2,7 +2,7 @@
 
 Use Node 24 LTS or Node 22.15+. Check with `node --version`. The Node test harness imports registerHooks and SQLite. Older Node builds may lack these APIs. No database account, build step, browser extension, API key or npm dependency is needed. SQLite warnings on some Node versions are expected.
 
-In the extracted Owed-Complete folder run `npm test`, then `npm run dev`. Optionally run `npm ci --offline --ignore-scripts` first to verify the zero-dependency lockfile. Opening index.html directly will not provide the origins, CORS headers or action bridges.
+From the project root containing `package.json` run `npm test`, then `npm run dev`. Optionally run `npm ci --offline --ignore-scripts` first to verify the zero-dependency lockfile. Opening index.html directly will not provide the origins, CORS headers or action bridges.
 
 ## Test the flow
 
@@ -10,14 +10,14 @@ In the extracted Owed-Complete folder run `npm test`, then `npm run dev`. Option
 2. On Owed, choose **Check what they owe me**. The first permission covers PAY-1001 only. The second covers LOAN-3001 only. Approval lasts for a single check. Open Activity for a timeline.
 3. Open **View breakdown** for either estimate. Review the delay, formula, paid amount, RBI source, editable complaint and Ombudsman timing. For a prepared draft, use **Change scenario**, check the private draft option and run the check. The prototype never sends a complaint.
 4. Try **Change scenario**. Delete a reference to skip that read. PAY-9999 shows a missing record. Only the references on the fictional statements produce matches. The calculator counts Indian calendar dates and uses integer rupees.
-5. Try **My cases**. Add dates by hand or describe a delay. The in-tab classifier suggests a case and date. Review its suggestions and answer eligibility questions. Keep real contact details, IDs and financial information out. Reload to clear.
+5. Try **My cases**. Add dates by hand or describe a delay. By default, the in-tab classifier suggests a case and date. With a model enabled, your description goes to the selected provider. Review its suggestions and answer eligibility questions. Keep real contact details, IDs and financial information out. Reload to clear.
 6. Use the **How to use** menu to start, jump, skip, go back or replay the guided tour. Arrow keys and Escape work. The tour uses examples and restores your prior view.
-7. Choose the gear (**Agent settings**) to see the own-model option. Without a key the demo follows a scripted model. With a key for a browser-compatible, OpenAI-style provider, the same agents run on a real model. A reload or **Reset to default** removes the key.
+7. Choose the gear (**Agent settings**) to see the own-model option. Without a key the demo follows a scripted model. With a key for a browser-compatible, OpenAI-style provider, the same agents run on a real model. A model request sends the key to your provider. A reload or **Reset to default** removes the key from the page.
 
 ## Troubleshooting
 
 - If a port is busy, stop the old project server using its terminal. The hostnames and ports form a single configuration.
-- On a machine without IPv6, run `npm run dev -- --ipv4`. Bank Two then uses http://127.0.0.2:8083/. The official HTTP partner checker recognizes only the standard three loopback names, so use default mode for that check.
+- On a machine without IPv6, run `npm run dev -- --ipv4`. Bank Two then uses http://localhost:8083/. The banks have separate origins because their ports differ. While the IPv4 dev server runs, use `npm run check:spec -- --partners --ipv4`. Stop it before `npm run check:stage1 -- --ipv4`.
 - A blocked frame or unavailable partner will show a skipped case. Check each bank URL and reload after restarting the server. Only allow framing for these trusted demo sites. Never disable browser security.
 - The local server is loopback-only. A phone's localhost refers to the phone. Test mobile layouts in desktop responsive mode or on team-owned HTTPS deployments.
 - To inspect a plain version use `python3 -m http.server 8090 --bind 127.0.0.1 --directory plain/owed` and open http://127.0.0.1:8090/. Change the folder to plain/bank-one or plain/bank-two as desired. This is optional.

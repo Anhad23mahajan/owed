@@ -4,6 +4,7 @@ import { modelOptions, verifyStatement } from './agent.js';
 const byId = id => document.getElementById(id);
 const run = byId('run');
 const settings = byId('settings');
+const stop = byId('stop');
 const sample = byId('sample');
 const result = byId('result');
 const dialog = byId('provider');
@@ -19,6 +20,7 @@ if (CSS.supports('-webkit-text-security', 'disc')) {
 let config = null;
 let router = null;
 let siteMode = '';
+let active = null;
 
 function report(text, state = '') {
   result.dataset.state = state;
@@ -49,6 +51,8 @@ dialog.addEventListener('close', () => {
 });
 
 function reset() {
+  stopCheck();
+  form.reset();
   setConfig(null);
   dialog.close();
 }
@@ -71,16 +75,45 @@ form.addEventListener('submit', event => {
   }
 });
 
-sample.addEventListener('change', () => report(''));
-sample.addEventListener('statementchange', () => report(''));
+function setBusy(busy) {
+  run.disabled = settings.disabled = sample.disabled = busy;
+  run.hidden = busy;
+  stop.hidden = !busy;
+}
+
+function stopCheck() {
+  if (!active) return;
+  active.abort();
+  active = null;
+  setBusy(false);
+}
+
+function statementChanged() {
+  const running = Boolean(active);
+  stopCheck();
+  report(running ? 'The statement changed. Run the agent again to verify these records.' : '');
+}
+
+sample.addEventListener('change', statementChanged);
+sample.addEventListener('statementchange', statementChanged);
+stop.addEventListener('click', () => {
+  stopCheck();
+  report('Verification stopped.');
+  run.focus({ preventScroll: true });
+});
+
 run.addEventListener('click', async () => {
   refreshDate();
   const selected = selection();
-  run.disabled = settings.disabled = sample.disabled = true;
+  const check = new AbortController();
+  active = check;
+  setBusy(true);
+  stop.focus({ preventScroll: true });
   report('Checking both records…');
   try {
-    const { success, limited } = await verifyStatement(selected, config, router);
+    const { success, limited } = await verifyStatement(selected, config, router, check.signal);
     refreshDate();
+    if (active !== check) return;
     if (success) {
       report('Verified both records against the statement. ' +
         selected.map(s => s.ref).join(' and ') + ' match.', 'success');
@@ -90,9 +123,14 @@ run.addEventListener('click', async () => {
       report('Could not verify both records. Check your connection and model settings, then try again.', 'error');
     }
   } catch {
-    report('The agent is unavailable. You can still use the statement above.', 'error');
+    if (active === check) report('The agent is unavailable. You can still use the statement above.', 'error');
   } finally {
-    run.disabled = settings.disabled = sample.disabled = false;
+    if (active === check) {
+      const restoreFocus = document.activeElement === stop;
+      active = null;
+      setBusy(false);
+      if (restoreFocus) run.focus({ preventScroll: true });
+    }
   }
 });
 

@@ -1,0 +1,173 @@
+"""Local functional regressions. Run with npm run dev in another terminal."""
+from pathlib import Path
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright, expect
+import datetime as dt
+import os
+import subprocess
+import tempfile
+
+url='http://127.0.0.1:8080/'
+# Kept apart from screenshots/devpost, which holds the pictures of the live sites.
+out=Path(__file__).resolve().parents[1]/'screenshots'/'studio'
+dev=out/'review'
+dev.mkdir(parents=True,exist_ok=True)
+expect.set_options(timeout=45000)
+
+def run(b):
+    page=b.new_page(viewport={'width':1366,'height':920},reduced_motion='reduce')
+    page.set_default_timeout(45000)
+    page.route('**/*',lambda r:r.continue_() if urlparse(r.request.url).hostname in ('127.0.0.1','localhost','::1') else r.abort())
+    q=page.locator
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    def go(action):
+        q('[data-go="'+action+'"]:visible').first.click()
+    def shot(name,folder=dev,full=False):
+        page.evaluate('document.fonts.ready')
+        page.screenshot(path=folder/(name+'.png'),animations='disabled',full_page=full)
+    def done(total):
+        expect(q('[data-go=check]')).to_be_enabled()
+        expect(q('.total')).to_have_text(total)
+    def choose(scenario,extra=None):
+        go('scenario')
+        page.select_option('#scenarioForm select',scenario)
+        if extra: page.fill('[name=card_ref]',extra)
+        page.click('#scenarioForm .primary')
+    def pdf():
+        with tempfile.TemporaryDirectory() as folder:
+            f=Path(folder)/'letters.pdf'
+            page.pdf(path=f,format='A4')
+            return subprocess.check_output(['pdftotext','-enc','UTF-8',str(f),'-']).decode('utf-8','replace')
+    page.goto(url)
+    expect(q('.bill-total')).to_have_text('—')
+    for w in [320,360,390,425,768,930,980,1120,1366]:
+        page.set_viewport_size({'width':w,'height':844 if w<1000 else 920})
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),w
+        if w==390: shot('Mobile-desk',out,True)
+    print('PASS no estimate before lookup, nine overview widths')
+    go('settings')
+    expect(q('[name=key]')).to_have_value('')
+    shot('06-agent-settings-empty-key')
+    go('close')
+    go('check')
+    expect(q('#dialog-title')).to_have_text('Allow Demo Bank One?')
+    shot('02-permission-card-bank-one')
+    go('allow')
+    go('allow')
+    done('₹50,400')
+    page.evaluate('scrollTo(0,0)')
+    shot('01-owed-total-50400')
+    go('breakdowns')
+    expect(q('#case-list')).to_be_in_viewport()
+    q('[data-go=detail]').nth(1).click()
+    expect(q('#dialog')).to_contain_text('₹50,000')
+    shot('03-breakdown-property-documents')
+    go('draft')
+    q('#draft').fill('Private edits for local print verification only.')
+    assert 'Private edits' in pdf()
+    go('close')
+    print('PASS edited draft prints')
+    page.set_viewport_size({'width':390,'height':844})
+    go('check')
+    go('allow')
+    go('allow')
+    done('₹50,400')
+    expect(q('[data-go=check]')).to_be_focused()
+    expect(q('[data-go=check]')).to_be_in_viewport()
+    page.evaluate('scrollTo(0,0)')
+    shot('07-phone-390x844')
+    go('personal')
+    expect(q('[data-go=personal]')).to_be_focused()
+    print('PASS check focus visible and mode switch preserves focus')
+    page.set_viewport_size({'width':1366,'height':920})
+    go('describe')
+    q('#intakeForm textarea').fill('The ATM took my money 12 days ago and gave me no cash.')
+    page.click('#intakeForm .primary')
+    for name,value in [('eligible','yes'),('domestic','yes'),('resolution','pending'),('payment','none')]:
+        page.select_option('[name='+name+']',value)
+    page.click('#caseForm .primary')
+    expect(q('.total')).to_have_text('₹700')
+    page.evaluate('scrollTo(0,0)')
+    expect(q('#toast')).to_be_hidden(timeout=6000)
+    shot('08-my-cases-atm-bill',full=True)
+    go('demo')
+    choose('unknown')
+    go('allow')
+    done('Needs review')
+    expect(q('.bill-total')).to_have_text('—')
+    shot('unconfirmed',out)
+    go('check')
+    go('decline')
+    done('No records')
+    expect(q('.bill-total')).to_have_text('—')
+    print('PASS no numeric total for unknown and declined records')
+    choose('payment','CARD-9999')
+    go('allow')
+    done('₹400')
+    expect(q('.bill-bank.one .bill-status')).to_have_text('1 of 2 records received')
+    print('PASS partial record message and receipt')
+    choose('all')
+    go('allow')
+    go('allow')
+    expect(q('.grid .money')).to_have_count(4)
+    page.evaluate('document.querySelector(".grid").scrollIntoView({block:"center"})')
+    shot('04-all-four-cases')
+    go('flip')
+    text=pdf()
+    assert text.count('Regards,')==2 and text.count('[Your name]')==2 and 'Property documents' in text, text[-150:]
+    assert text.count('FICTIONAL EXAMPLE')==2
+    print('PASS both full letters, separate notices and signatures printed')
+    page.emulate_media(reduced_motion='no-preference')
+    go('check')
+    go('allow')
+    page.click('nav [href="#rules"]')
+    expect(q('h1')).to_have_text('RBI rules')
+    page.wait_for_timeout(2700)
+    expect(q('#dialog')).to_be_hidden()
+    print('PASS leaving the desk prevents the next permission dialog')
+    page.emulate_media(reduced_motion='reduce')
+    page.goto(url)
+    go('settings')
+    q('[name=endpoint]').fill('https://provider.example/v1')
+    q('[name=key]').fill('synthetic-local-test')
+    q('#settingsForm .primary').click()
+    go('personal')
+    go('describe')
+    q('[name=text]').fill('ATM failure. Reference 0000\n0000\n0000')
+    expect(q('#outbound')).to_contain_text('[number]')
+    assert '0000' not in q('#outbound').inner_text()
+    go('try')
+    expect(q('#outbound')).to_contain_text('My UPI payment')
+    go('close')
+    print('PASS preview shows the masked story and updates on example')
+    page.goto(url)
+    page.clock.set_fixed_time(dt.datetime(2026,12,17,18,29,59,tzinfo=dt.timezone.utc))
+    go('check')
+    go('allow')
+    expect(q('#dialog-title')).to_have_text('Allow Demo Bank Two?')
+    page.clock.set_fixed_time(dt.datetime(2026,12,17,18,30,1,tzinfo=dt.timezone.utc))
+    go('allow')
+    done('Check bank delays')
+    expect(q('#toast')).to_contain_text('date changed')
+    expect(q('.bill-total')).to_have_text('—')
+    print('PASS crossing India midnight withholds estimate and requests retry')
+    go('check')
+    go('allow')
+    go('allow')
+    done('₹50,400')
+    print('PASS fresh check after midnight')
+    page.goto('http://localhost:8081/')
+    page.click('#run')
+    expect(q('#result')).to_contain_text('Verified both records')
+    page.evaluate('scrollTo(0,0)')
+    shot('05-demo-bank-one-statement')
+    assert not errors, errors
+    print('PASS no page errors')
+    page.close()
+
+if __name__=='__main__':
+    with sync_playwright() as p:
+        browser=p.chromium.launch(executable_path=os.getenv('CHROMIUM_BIN') or None,timeout=90000)
+        try: run(browser)
+        finally: browser.close()

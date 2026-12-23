@@ -151,7 +151,7 @@ function valid(s) {
     new Date(s).toISOString().slice(0,10) === s;
 }
 
-function parseDate(s, asOf) {
+function parseDate(s, asOf, type) {
   if (!valid(asOf) || /\b(about|around|nearly|roughly|approximately|almost|over|more than|less than)\b/i.test(s)) return null;
   if (/\b(?:got|received) (?:my |the )?(?:money back|refund)\b/i.test(s) ||
       /\d[.\-]\d+\s+days?\s+ago\b/i.test(s)) return null;
@@ -171,38 +171,52 @@ function parseDate(s, asOf) {
   const [date] = dates;
   if (dates.size !== 1 || !valid(date) || date > asOf) return null;
   // Avoid using the resolution or complaint date as the original event date.
+  // In a card case the request starts the clock. In a loan case "the bank
+  // closed my loan" may describe repayment, so keep this guard card-specific.
+  const done = s.replace(/\b(?:not|never)\s+(?:yet\s+)?(?:been\s+)?(?:resolved|rectified|corrected|closed)\b/gi, '');
+  if (type === 'card' && /\b(?:(?:was|were|got|been|bank|issuer|they)\s+(?:finally\s+)?closed|closed\s+(?:it|by\s+the\s+bank))\b/i.test(done)) return null;
+  if (type === 'report' && /\b(?:was|were|got|been|is|they|bureau|bank|cibil|lender)\s+(?:finally\s+)?(?:resolved|rectified|corrected|closed)\b/i.test(done)) return null;
+  if (/\b(?:came\s+back|handed\s+(?:over|back)|got\s+(?:my\s+|the\s+)?(?:papers|documents|money)\s+back)\s+(?:on\s+)?(?:\d|today|yesterday|[a-z]{3,9}\s+\d)/i.test(s)) return null;
   if (/\b(refunded|reversed|complained|filed|contacted|called|reported|replied|credited|released|returned|lost|damaged)\s+(?:on\s+)?(?:\d|today|yesterday|[a-z]{3,9}\s+\d)/i.test(s)) return null;
   return date;
 }
 
-// Long numbers, ID numbers and email or UPI addresses are no use for reading a
-// story, so hide them before the words go to a model. Dates stay.
+// Best effort only. A visitor should still omit identifiers from their story.
+// A calendar date that stands on its own, not joined to more digits.
+const LONE_DATE = /(?<!\p{Nd}[-./]?)(?:(?:19|20)\d\d[-./](?:1[0-2]|0?[1-9])[-./](?:3[01]|[12]\d|0?[1-9])|(?:3[01]|[12]\d|0?[1-9])[-./](?:1[0-2]|0?[1-9])[-./](?:19|20)\d\d)(?![-./]?\p{Nd})/gu;
+
+// Match a whole number before counting digits so a date-like fragment of an
+// account number cannot slip through. A date that stands on its own is kept,
+// even beside an amount.
 export function redact(text) {
   const dates = [];
-  return text
-    .replace(/\S+@\S+/g, '[address]')
-    .replace(/\b[A-Z]{5}\d{4}[A-Z]\b/gi, '[number]')
-    .replace(/\b(?:\d{4}-\d\d-\d\d|\d{1,2}[/-]\d{1,2}[/-]\d{4})\b/g, d => `\u0000${dates.push(d) - 1}\u0000`)
-    // Phone, card and account numbers, however their digits are grouped.
-    .replace(/(?:\+|\()?\d(?:(?:[ -]|\.(?=\d)|\) ?| ?\()?\d)+/g, run => run.replace(/\D/g, '').length >= 9 ? '[number]' : run)
-    .replace(/\u0000(\d+)\u0000/g, (_, n) => dates[n]);
+  return text.normalize('NFKC').replace(/\p{Cf}|\0/gu, '')
+    // "@" with a space on both sides means "at", unless an address or UPI handle follows.
+    .replace(/\S+(?:@\s*|\s*@(?=\S))\S+|\S+\s+@\s+(?=\S*\.\p{L}|(?:ok\p{L}+|ybl|ibl|axl|apl|paytm|upi)\b)\S+/giu, '[address]')
+    .replace(/\b(?:[A-Z]{5}\p{Nd}{4}[A-Z]|[A-Z]{4}0[A-Z0-9]{6})\b/giu, '[number]')
+    .replace(LONE_DATE, date => `\0${dates.push(date) - 1}\0`)
+    .replace(/(?:\+|\()?\p{Nd}(?:[\s\p{Pd}().]*\p{Nd})+/gu,
+      run => run.match(/\p{Nd}/gu).length >= 9 ? '[number]' : run)
+    .replace(/\0(\d+)\0/g, (_, n) => dates[n]);
 }
 
 /** asOf is an ISO calendar date. Never guess a missing month, year, or day. */
 export function parseIntake(text, asOf) {
   if (typeof text !== 'string' || !text.trim() || text.length > 4000) return [];
   const found = [];
-  const parts = text.split(/[.!?;\n]+|(?:,\s*|\s+(?:and|also|plus|but)\s+)(?=(?:also\s+)?(?:i\s+(?:have\s+)?(?:repaid|paid|settled|closed|sent|transferred|made|withdrew)|(?:a\s+|my\s+|the\s+)?(?:home\s+loan|loan\b|mortgage|upi\b|imps\b|atm\b|property\b)))/i);
+  // A new reviewable incident can start after a conjunction. Leave plain
+  // continuations like "and I filed a complaint with the bank" together.
+  const parts = text.split(/[.!?;\n]+|(?:,\s*|\s+(?:and|also|plus|but)\s+)(?=(?:also\s+)?(?:i\s+(?:also\s+)?(?:have\s+)?(?:repaid|paid|settled|closed|sent|transferred|made|withdrew|(?:requested|filed|raised|lodged)\s+(?:(?:a|my|the)\s+)?(?:credit\s+(?:card|report)|card\s+closure|cibil))|(?:a\s+|my\s+|the\s+)?(?:home\s+loan|loan\b|mortgage|upi\b|imps\b|atm\b|property\b)))/i);
   // "I used an ATM. The cash was not dispensed." is one event told in two sentences.
   for (let k = 0; k < parts.length - 1; k++) {
-    if (/\b(?:atm|imps)\b/i.test(parts[k]) && !WRONG.test(parts[k]) && !/\b(?:loan|mortgage|upi|report|property|papers)\b/i.test(parts[k + 1])) {
+    if (/\b(?:atm|imps)\b/i.test(parts[k]) && !WRONG.test(parts[k]) && !/\b(?:loan|mortgage|upi|report|property|papers|closure|cibil)\b/i.test(parts[k + 1])) {
       parts.splice(k, 2, parts[k] + ' ' + parts[k + 1]);
     }
   }
   for (const s of parts) {
     const { type, confidence } = predict(s);
     if (type === 'unsupported') continue;
-    const date = parseDate(type==='report'?s.replace(/filed|complained/ig,'submitted'):s, asOf);
+    const date = parseDate(type==='report'?s.replace(/filed|complained/ig,'submitted'):s, asOf, type);
     const prev = found.at(-1);
     // Neighbouring sentences about one problem ("I repaid my loan. The papers are not back.") make one case.
     const upi = t => t === 'merchant' || t === 'transfer' || t === 'upi';

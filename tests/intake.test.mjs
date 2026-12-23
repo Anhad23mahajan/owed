@@ -51,6 +51,22 @@ test('a reversal date alone is not a start date', () => {
   assert.deepEqual(inspect('My UPI payment was reversed yesterday'), [['upi', null]]);
 });
 
+test('dates that describe completion cannot prefill an incident start', () => {
+  const cases = [
+    ['upi', 'My UPI payment failed but the money came back yesterday.'],
+    ['imps', 'My IMPS transfer failed but my money came back on 17 December 2026.'],
+    ['card', 'I requested card closure. My card was closed yesterday.'],
+    ['card', 'I asked for my credit card to be closed and the bank closed it on 17 December 2026.'],
+    ['report', 'My credit report complaint was resolved yesterday.'],
+    ['report', 'The credit bureau resolved my credit report complaint yesterday.'],
+    ['papers', 'My property documents came back yesterday.']
+  ];
+  for (const [type, text] of cases) assert.deepEqual(inspect(text), [[type, null]]);
+  assert.deepEqual(inspect('My UPI payment failed yesterday and the money never came back.'), [['upi','2026-12-18']]);
+  assert.deepEqual(inspect('The bank closed my home loan yesterday.'), [['papers','2026-12-18']]);
+  assert.deepEqual(inspect('I requested card closure 8 days ago. The card was closed yesterday.'), [['card','2026-12-11']]);
+});
+
 test('do not guess at unrelated topics, card refunds or overlength inputs', () => {
   for (const s of ['',undefined,'Hello there','I want a loan', 'I used a debit card to pay the shop', 'UPI payment PIN blocked', 'My NEFT transfer was delayed', 'How do I withdraw cash from an ATM', 'What is IMPS','Check my credit score','I need a refund for my cancelled purchase', 'UPI failure'.repeat(500)]) {
     assert.deepEqual(inspect(s), [], String(s).slice(0,65));
@@ -61,6 +77,15 @@ test('do not guess at unrelated topics, card refunds or overlength inputs', () =
 test('Explicit card closure and credit report correction can be reviewed locally',()=>{
   assert.deepEqual(inspect('I requested credit card closure 30 days ago. I filed a credit report complaint 45 days ago.'),[ ['card','2026-11-19'], ['report','2026-11-04'] ]);
   assert.equal(classify('My card payment failed'), 'unsupported');
+});
+
+test('joining separate incidents with a conjunction preserves both case types and dates', () => {
+  const card = 'I requested credit card closure 30 days ago';
+  const report = 'I filed a credit report complaint 45 days ago';
+  for (const join of [' and ', ', ', ' and also ', ' plus ']) {
+    assert.deepEqual(inspect(card + join + report), [['card', '2026-11-19'], ['report', '2026-11-04']]);
+    assert.deepEqual(inspect('The ATM did not give cash yesterday' + join + card), [['atm', '2026-12-18'], ['card', '2026-11-19']]);
+  }
 });
 
 test('numbers and addresses that identify someone are hidden before a model sees them', () => {
@@ -76,8 +101,37 @@ test('ATM cash and IMPS failures are read on this device', () => {
   assert.deepEqual(inspect('I sent money by IMPS 3 days ago and it was not credited. The ATM did not give cash yesterday.'), [['imps', '2026-12-16'], ['atm', '2026-12-18']]);
 });
 
+test('redaction covers pasted identifiers and leaves isolated calendar dates intact', () => {
+  for (const value of ['ZZZZ0TEST01', '0000\n0000\n0000', '0000  0000\t0000', '0000\u200b0000\u200b0000',
+    '०००० ०००० ००००', '００００ ００００ ００００', '0000-00-00-0000', '0000–0000–0000']) {
+    assert.equal(redact('ID ' + value), 'ID [number]');
+  }
+  const masked = 'Mail [address] or [address] on 2026-12-01 or 16/12/2026.';
+  assert.equal(redact('Mail test+fixture@example.invalid or test @sample on 2026-12-01 or 16/12/2026.'), masked);
+  assert.equal(redact(masked), masked);
+});
+
 test('grouped phone, account and card numbers are hidden too, and failures told two ways are read', () => {
   assert.equal(redact('Call 987 654 3210 or (022) 2345 6789; card 3782 822463 10005.'), 'Call [number] or [number]; card [number].');
   assert.deepEqual(inspect('I withdrew cash from an ATM 3 days ago. It was not dispensed but my account was debited.'), [['atm', '2026-12-16']]);
   assert.deepEqual(inspect("The ATM wasn't giving cash yesterday"), [['atm', '2026-12-18']]);
+});
+
+test('everyday ATM, IMPS and complaint sentences keep their case and date', () => {
+  for (const [story, type, date] of [
+    ['I used an ATM 9 days ago. My card was debited but no cash came out.', 'atm', '2026-12-10'],
+    ['I sent money by IMPS 9 days ago. It did not reach the other card.', 'imps', '2026-12-10'],
+    ['I filed a CIBIL correction complaint 45 days ago and it is still not resolved.', 'report', '2026-11-04'],
+    ['I asked to close my credit card 30 days ago but they have not closed it.', 'card', '2026-11-19'],
+    ['I filed a CIBIL complaint 9 days ago to get it corrected.', 'report', '2026-12-10'],
+    ['I complained to my bank and CIBIL on 1 October 2026.', 'report', '2026-10-01'],
+    ['I requested closure of my account and credit card on 1 November 2026.', 'card', '2026-11-01'],
+  ]) assert.deepEqual(inspect(story), [[type, date]], story);
+});
+
+test('masking keeps a date beside an amount and the word at', () => {
+  for (const text of ['Debited on 2026-12-11 500 rupees.', 'on 11.12.2026. 5000 rupees', 'on 11-12-2026 - 2000 rupees',
+    'I paid Rs 500 @ Big Bazaar and it was debited @ 5pm.']) assert.equal(redact(text), text);
+  assert.equal(redact('mail asha @ okaxis please'), 'mail [address] please');
+  assert.equal(redact('ID 1234-2026-12-11'), 'ID [number]');
 });

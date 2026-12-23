@@ -1,6 +1,5 @@
-// The demo result as a paper bill to "your bank": the two banks on either
-// side, the bill in the middle and the letters on its back. Everything shown
-// comes from records the visitor allowed. Nothing is filed or sent.
+// Estimate and reversible letter. Each record requires its bank's permission.
+import { remainingCompensation } from './rules.js';
 
 export const RULE_NAMES = {
   merchant: 'Circular of 20 September 2019 on failed transactions, annex row 4(b)',
@@ -24,12 +23,13 @@ const TYPES = {
 };
 
 const STATUS = {
-  idle: 'Has your record. Owed has not asked yet.',
-  out: 'Not part of this scenario.',
+  idle: 'Permission needed',
+  out: 'Outside this scenario',
   waiting: 'Waiting its turn.',
-  knock: 'Knock knock. Please answer the permission card.',
+  knock: 'Waiting for your permission',
   sending: 'Sending a sealed record…',
-  shown: 'Shown once. Door closed.',
+  shown: 'Records received',
+  partial: 'Some records received',
   declined: 'You said no. Nothing was shared.',
   'not-found': 'No record with that reference.',
   unavailable: 'Could not be reached. Nothing was added.',
@@ -71,38 +71,40 @@ export function lineFor(c, day, side) {
     ? ['Money sent to you is late', (r.type === 'imps' ? 'IMPS' : 'UPI') + ' transfer to you', 'Sent', 'due']
     : TYPES[r.type];
   const state = notStarted(c) ? 'starts when dues are paid' : {paid: 'already compensated', 'on-time': r.resolved ? 'done in time' : 'still within time',
-    ineligible: 'outside this rule', uncertain: 'needs one more fact'}[c.status];
+    ineligible: 'outside this rule', uncertain: 'needs more evidence'}[c.status];
   const on = s => shortDate(s, day);
   return {
     ...side, key: r.id, name, title: state ? `${name}: ${state}` : late,
     detail: `${first} ${on(r.date)}` + (c.dueDate ? `, ${then} ${on(c.dueDate)}` : '') + (r.resolved ? `, done ${on(r.resolved)}` : ''),
     note: isOld(c, day) ? OLD_NOTE : r.id === 'LOAN-3001' ? 'Assumes the bank caused the delay.' : r.type === 'card' && !notStarted(c) ? 'Estimate: other bank holidays may change it.' : '',
     days: c.status === 'eligible' ? c.daysLate : 0, rate: c.rate, paid: r.paid, amount: c.outstanding,
-    rule: RULE_NAMES[r.type]
+    shared: r.type === 'report', rule: RULE_NAMES[r.type]
   };
 }
 
 export const skippedLine = (ref, name, status, side) => ({
   ...side, key: ref, name, title: `${name}: ${SKIPPED[status] || 'could not be read'}`,
-  detail: ref, days: 0, amount: 0, skipped: true
+  detail: ref, days: 0, amount: null, skipped: true
 });
 
 // One letter for each bank that owes something. No account numbers.
 export function lettersFor(lines, day) {
   const owed = lines.filter(l => l.amount > 0);
   if (!owed.length) return '';
-  return 'FICTIONAL EXAMPLE. DO NOT SEND.\n\n' + [...new Set(owed.map(l => l.bankName))].map(bank => {
+  return [...new Set(owed.map(l => l.bankName))].map(bank => {
     const mine = owed.filter(l => l.bankName === bank);
-    return `To: The Grievance Officer, ${bank}
+    return `FICTIONAL EXAMPLE. DO NOT SEND.
+
+To: The Grievance Officer, ${bank}
 Subject: Compensation for ${mine.length > 1 ? 'delays' : 'a delay'}
 
 As of ${fullDate(day)} my estimate of the compensation due to me is ${rupees(mine.reduce((s, l) => s + l.amount, 0))}.
 
 ${mine.map(l => `${l.name}: ${working(l.days, l)} = ${rupees(l.amount)}
-${l.detail}.
+${l.detail}.${l.note?' '+l.note:''}${l.shared?' This figure covers all responsible institutions together. Please credit only your share.':''}
 RBI reference: ${l.rule}`).join('\n\n')}
 
-My reference is [insert reference privately]. Please check this, credit any amount due and send me a written reply with a tracking number.
+My reference is [insert reference privately]. Please check this, credit any amount you are responsible for and send me a written reply with a tracking number.
 
 Regards,
 [Your name]`;
@@ -110,43 +112,89 @@ Regards,
 }
 
 function lineHTML(line) {
-  return `<div class="bill-line ${line.bank}${line.skipped ? ' skipped' : ''}${line.shown ? '' : ' waiting'}" data-line="${esc(line.key)}">
-<div class="bill-line-top"><span>${esc(line.title)}</span><b class="bill-amount">${line.amount === null ? '—' : rupees(line.amount)}</b></div>
-<div class="bill-detail">${line.bankName ? esc(line.bankName) + ' · ' : ''}${esc(line.detail)}</div>
-${line.days ? `<div class="bill-ticks" aria-hidden="true">${tally(line.days)}</div><div class="bill-working">${working(line.days, line)}</div>` : ''}
-${line.note ? `<div class="bill-detail">${esc(line.note)}</div>` : ''}</div>`;
+  const interactive = line.shown && Number.isInteger(line.caseIndex);
+  const title = interactive
+    ? `<button type="button" data-go="inspect" data-i="${line.caseIndex}" aria-label="${esc(line.title)}, view breakdown">${esc(line.title)} <svg aria-hidden="true" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.8" fill="none"><path d="m6 3 5 5-5 5"/></svg></button>`
+    : `<span>${esc(line.title)}</span>`;
+  return `<div class="bill-line ${line.bank}${line.skipped?' skipped':''}${line.shown?'':' waiting'}" data-line="${esc(line.key)}">
+    <div class="bill-line-top">${title}<b class="bill-amount">${line.amount===null?'—':rupees(line.amount)}</b></div>
+    <div class="bill-detail">${line.bankName?esc(line.bankName)+' · ':''}${esc(line.detail)}</div>
+    ${line.days?`<div class="bill-math"><span class="bill-ticks" aria-hidden="true">${tally(line.days)}</span><span class="bill-working">${working(line.days,line)}</span></div>`:''}
+    ${line.note?`<div class="bill-note">${esc(line.note)}</div>`:''}</div>`;
 }
 
+const labels={found:'Received',declined:'Declined','not-found':'No match',unavailable:'Unavailable'};
 function bankHTML(side) {
+  const found=side.refs.filter(([, , status])=>status==='found').length;
+  const state=side.state==='partial'?`${found} of ${side.refs.length} records received`:STATUS[side.state];
   return `<section class="bill-bank ${side.bank}" data-state="${side.state}" aria-label="${side.name}">
-<div class="bill-bank-top"><h3>${side.name}</h3><small>Fictional bank · ${side.about}</small></div>
-<div class="bill-bank-body"><p class="bill-status" aria-live="polite">${STATUS[side.state]}</p>
-${side.refs.length ? `<ul>${side.refs.map(([title, ref]) => `<li><span>${title}</span><code>${esc(ref)}</code></li>`).join('')}</ul>` : ''}
-<a class="link" rel="noreferrer" target="_blank" href="${esc(side.url)}">View statement</a></div></section>`;
+    <img class="bank-art" src="./stamp-${side.bank}.svg" alt="" width="62" height="50">
+    <div class="bank-info"><h3>${side.name}</h3>
+      <ul>${side.refs.map(([title,ref,status])=>`<li>${esc(title)} <span>·</span> <small>${esc(ref)}${status&&side.state==='partial'?' · '+(labels[status]||'Unavailable'):''}</small></li>`).join('')||`<li>${side.about}</li>`}</ul>
+      <p class="bill-status" aria-live="polite">${state}</p>
+    </div>
+    <a class="link" rel="noreferrer" target="_blank" href="${esc(side.url)}" aria-label="View statement for ${side.name}"><span>Statement</span><svg viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M4 4h8v8"/></svg></a>
+  </section>`;
+}
+function pendingRows(sides){
+  return sides?.flatMap(side=>side.refs.map(([name,ref])=>`<div class="bill-pending" data-pending="${esc(ref)}">
+    <span>${esc(name)}<small>${side.name} · ${esc(ref)}</small></span><b>—</b></div>`)).join('')||'';
 }
 
-// sides is null for the visitor's own cases: the bill then stands alone.
-export function stageHTML({day, sides, lines, total, note, stamp, letter, flipped, running, source = 'made-up records'}) {
-  const back = flipped && letter;
-  return `<section class="bill-stage${sides ? '' : ' solo'}" aria-label="Your bill">${sides ? bankHTML(sides[0]) : ''}
-<div class="bill-wrap"><div class="bill-paper">
-<div class="bill-face front${stamp === 'thump' ? ' shake' : ''}"${back ? ' hidden' : ''}>
-<div class="bill-kicker">BILL TO</div><div class="bill-to">YOUR BANK</div>
-<div class="bill-kicker">${fullDate(day)} · ESTIMATE</div>
-<hr class="bill-rule">
-<div class="bill-lines">${lines.length ? lines.map(lineHTML).join('') : '<p class="bill-empty">Nothing on the bill yet. Each bank asks you before it shows a record.</p>'}</div>
-<hr class="bill-rule">
-<div class="bill-total-row"><span>OWED TO YOU</span><strong class="bill-total">${rupees(total)}</strong></div>
-${note ? `<p class="bill-detail">${note}</p>` : ''}
-<div class="bill-foot">${stamp ? `<span class="bill-stamp ${stamp}" aria-hidden="true">OWED</span>` : ''}
-<p>Terms and conditions apply. Yours, this time. An estimate from RBI rules on ${source}. Nothing is filed or sent.</p></div>
-</div>
-<div class="bill-face letter"${back ? '' : ' hidden'}><div class="bill-letter">${esc(letter)}</div></div>
-</div>
-<div class="bill-controls">${running ? '<button type="button" class="btn" data-go="stop">End check</button>' : `
-<button type="button" class="btn" data-go="flip"${letter ? '' : ' disabled'}>${back ? 'Turn back to the bill' : 'Turn over: my letter'}</button>
-<button type="button" class="btn" data-go="billcopy"${back ? '' : ' hidden'}>Copy letter</button>`}
-</div></div>${sides ? bankHTML(sides[1]) : ''}</section>`;
+const printerIcon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM16 11.5h2"/></svg>';
+const mailIcon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg>';
+
+function toolbar({letter,back,running,measured,sides,lines}) {
+  if(running)return '<div class="bill-controls"><span class="working-label">Checking records</span><button type="button" class="btn" data-go="stop">End check</button></div>';
+  if(!measured&&!letter)return '';
+  const payable=lines.filter(line=>line.amount>0);
+  const multiple=(sides?new Set(payable.map(line=>line.bankName)).size:payable.length)>1;
+  const view=`View ${sides?'sample':'draft'} letter${multiple?'s':''}`;
+  return `<div class="bill-controls">${letter?`<button type="button" class="btn primary" data-go="flip" data-view="${view}" aria-pressed="${Boolean(back)}">${mailIcon}<span>${back?'Back to bill':view}</span></button>
+      <button type="button" class="btn" data-go="billcopy"${back?'':' hidden'}>Copy letter${multiple?'s':''}</button>`:'<span class="working-label">Your estimate</span>'}
+      <button type="button" class="btn paper-print" data-go="print" title="Print or save as PDF" aria-label="Print or save as PDF">${printerIcon}<span>Print</span></button></div>`;
+}
+
+// The printer is decorative. Only verified records contribute a numeric total.
+export function stageHTML({day,sides,lines,total,note,stamp,letter,flipped,running,intro='',tools='',source='made-up records'}) {
+  const back=Boolean(flipped&&letter);
+  const measured=lines.some(l=>l.shown&&!l.skipped&&l.amount!=null);
+  const partial=lines.some(l=>l.skipped||l.amount==null);
+  const awaiting=!lines.length;
+  const status=running?'Checking':awaiting?'Pending':!measured?'Unverified':partial?'Partial':'Checked';
+  const hint=running?'Reviewing approved records…':awaiting?'Allow a bank to add its records.':measured?partial?'Only verified amounts are included.':'Estimate from '+source+'. Nothing has been filed.':'No verified amount yet. Review the cases below.';
+  return `<section class="bill-stage${!sides?' solo':''}${!awaiting&&!running?' finished':''}${running?' running':''}" aria-label="Compensation overview">
+    <div class="desk-left">${intro}
+    ${sides?`<div class="banks-block"><div class="section"><h2>Demo banks</h2>${tools}</div>
+      <div class="bank-pair">${sides.map(bankHTML).join('')}</div></div>`:''}</div>
+    <div class="bill-wrap" aria-label="Your bill">
+      ${toolbar({letter,back,running,measured,sides,lines})}
+      <div class="printer">
+        <div class="casing" aria-hidden="true"><span class="lamp"></span><i></i><b></b></div>
+        <div class="bill-paper">
+          <div class="bill-face front${stamp==='thump'?' shake':''}"${back?' hidden':''}>
+            <div class="bill-kicker"><span>${sides?'Sample bill':'Personal bill'}</span><span>${fullDate(day)}</span></div>
+            <div class="bill-head"><img src="./press-bank.svg" alt="" width="210" height="78">
+              <div class="bill-to">Compensation bill</div>
+              <div class="bill-sub">${sides?'Billed to your bank':'Based on your dates'}</div>
+            </div>
+            <hr class="bill-rule">
+            <div class="bill-kicker columns"><span>Case</span><span>Estimate</span></div>
+            <div class="bill-lines">${lines.length?lines.map(lineHTML).join(''):pendingRows(sides)}</div>
+            <hr class="bill-rule">
+            <div class="bill-total-row"><span>Estimated total</span><strong class="bill-total">${measured?rupees(total):'—'}</strong></div>
+            ${note?`<p class="bill-detail">${esc(note)}</p>`:''}
+            <div class="bill-foot">${stamp?`<span class="bill-stamp ${stamp}" aria-hidden="true">OWED</span>`:`<span class="bill-state">${status}</span>`}<p>${hint}</p></div>
+            <div class="ticket-id" aria-hidden="true"><span></span>OWED &nbsp; / &nbsp; ${sides?'DEMO':'LOCAL'} &nbsp; / &nbsp; INR</div>
+          </div>
+          <div class="bill-face letter"${back?'':' hidden'}><div class="bill-kicker"><span>${sides?'Sample letters':'Draft letters'}</span><span>${fullDate(day)}</span></div>
+            <div class="bill-letter" role="region" tabindex="0" aria-label="Review the draft letters">${esc(letter)}</div>
+          </div>
+        </div>
+      </div>
+      ${awaiting&&!running?'<img src="./rupee.svg" width="98" height="99" class="coin" alt="">':''}
+    </div>
+  </section>`;
 }
 
 // Changes one bank card while a check is running.
@@ -160,7 +208,7 @@ export function showBank(bank, state) {
 export function addLine(line) {
   const box = document.querySelector('.bill-lines');
   if (!box) return;
-  box.querySelector('.bill-empty')?.remove();
+  box.querySelector(`[data-pending="${CSS.escape(line.key)}"]`)?.remove();
   box.insertAdjacentHTML('beforeend', lineHTML(line));
 }
 
@@ -179,7 +227,7 @@ export async function flySlip(bank) {
   const end = `translate(${b.left - a.left + 40}px, ${b.bottom - a.top - 90}px)`;
   try {
     await slip.animate([{transform: 'none'}, {transform: end + ' rotate(-4deg)', offset: .8}, {transform: end + ' scale(.25)', opacity: 0}],
-      {duration: 600, easing: 'ease-in-out'}).finished;
+      {duration: 360, easing: 'ease-in-out'}).finished;
   } finally {
     slip.remove();
   }
@@ -189,24 +237,29 @@ export async function flySlip(bank) {
 // new total. The page can be redrawn during a check, so look things up each time.
 export async function printLine(line, before) {
   const row = () => document.querySelector(`.bill-line[data-line="${CSS.escape(line.key)}"]`);
-  const total = value => { const el = document.querySelector('.bill-total'); if (el) el.textContent = rupees(value); };
+  const total = value => {
+    const el=document.querySelector('.bill-total');
+    if(!el || el.textContent===rupees(value))return;
+    el.textContent=rupees(value);
+    if(!calm())el.animate?.([{transform:'translateY(.1em)',opacity:.64},{transform:'none',opacity:1}],{duration:100});
+  };
   line.shown = true;
   row()?.classList.remove('waiting');
   row()?.classList.add('print');
   const steps = calm() ? 0 : Math.min(line.days, 30);
   for (let i = 1; i <= steps; i++) {
     const days = Math.round(line.days * i / steps);
-    const value = i === steps ? line.amount : Math.min(line.amount, days * line.rate);
+    const value = i === steps ? line.amount : remainingCompensation(days, line.rate, line.paid);
     const el = row();
     if (!el) break;
     el.querySelector('.bill-ticks').textContent = tally(days);
     el.querySelector('.bill-working').textContent = working(days, line);
     el.querySelector('.bill-amount').textContent = rupees(value);
     total(before + value);
-    await pause(Math.max(30, Math.min(160, 900 / steps)));
+    await pause(Math.max(30, Math.min(110, 560 / steps)));
   }
-  await pause(steps ? 100 : 180);
-  total(before + (line.amount || 0));
+  await pause(steps ? 70 : 100);
+  if (!line.skipped && line.amount != null) total(before + line.amount);
   return before + (line.amount || 0);
 }
 
@@ -222,6 +275,13 @@ export function turnBill(flipped) {
   face.classList.remove('turn');
   void face.offsetWidth;
   face.classList.add('turn');
-  document.querySelector('[data-go="flip"]').textContent = flipped ? 'Turn back to the bill' : 'Turn over: my letter';
-  document.querySelector('[data-go="billcopy"]').hidden = !flipped;
+  const control=document.querySelector('[data-go="flip"]');
+  control.setAttribute('aria-pressed',String(flipped));
+  control.querySelector('span').textContent = flipped ? 'Back to bill' : control.dataset.view;
+  const copy=document.querySelector('[data-go="billcopy"]');
+  copy.hidden=!flipped;
+  copy.textContent=control.dataset.view.endsWith('letters')?'Copy letters':'Copy letter';
+  document.querySelector('.bill-letter').scrollTop=0;
+  const panel=document.querySelector('.bill-wrap');
+  if(panel.getBoundingClientRect().top<0)panel.scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'});
 }

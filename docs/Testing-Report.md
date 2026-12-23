@@ -1,8 +1,8 @@
-# Verification record · 14 December 2026
+# Verification record · 14–17 December 2026
 
-This report covers the integrated local build. It does not certify the submission, hosted services or real model availability.
+This is a historical record. Counts below are for the builds tested on the stated dates. To check the current revision, run `npm test` and the browser checks in [Local setup](Local-Setup.md).
 
-## Automated checks
+## Automated checks on 14 December
 
 All **111 tests** passed across 10 files under Node 24.22.3. Run `npm test` from the full project. Some Node wrappers show the 10 files as top-level tests. Run a file directly, for example `node tests/agents.test.mjs`, to see every assertion group.
 
@@ -17,13 +17,13 @@ All **111 tests** passed across 10 files under Node 24.22.3. Run `npm test` from
 | Both banks | 26 | Independent actions, fixtures, origin and model checks, India date rollover |
 | Worker | 11 | SQLite quotas, CORS, input caps, request handling, error redaction and simulated two-turn streaming |
 
-[The 27-row CSV](Test-cases.csv) includes the build plan's 20 December 2026 examples. The demo instead uses the actual date in India. On the fixed date the 1 December card example is due on 9 December and yields ₹5,500. A 1 December complaint without reply can be escalated from 1 January through 31 March 2027 under the stated assumptions. An unsatisfactory 10 December reply opens the window on 10 December.
+The original 27-row version of [the dated cases](Test-cases.csv) includes the build plan's 20 December 2026 examples. The demo instead uses the actual date in India. On the fixed date the 1 December card example is due on 9 December and yields ₹5,500. A 1 December complaint without reply can be escalated from 1 January through 31 March 2027 under the stated assumptions. An unsatisfactory 10 December reply opens the window on 10 December.
 
 ## Runtime and browser
 
 - The three official example home pages and their manifests served successfully on the plan's loopback origins. No model was invoked on the examples.
 - Cognizant's `build_network.mjs --check` passed on all three site sources at upstream commit `bbd9712293abd9cb47142a9da3a5a60f4d977c56`. Optional CRUSE rendering is disabled. Native HTML renders all controls. The three bundled runtime code trees match the official checkout.
-- `check_partner.mjs` passed against the running local desk and both bank origins. HTTPS production checks remain outstanding.
+- `check_partner.mjs` passed against the running local desk and both bank origins.
 - Headless Chromium exercised separate permissions and browser frames, ₹50,400 for both approvals, ₹400 and ₹50,000 for individual approvals, both refusals, unconfirmed responsibility, the four-case scenario, a missing reference, draft generation, complaint dates, local add/edit/delete and all nine tutorial steps. Both banks verified their own records. The mobile checks used browser viewports, including widths of 320 and 390 CSS pixels. These are simulated mobile layouts.
 - The scripted backend and simulated streamed provider exercised the challenge engine. The two-record sample used 13 simulated streamed requests and all four records used 15. A real model can use a different number of calls or fail to select the required tool. Verify end-to-end timing separately.
 - Wrangler 4.173.1 packaged the Worker and recognized the SQLite Durable Object binding in a dry run. Offline tests used an in-memory quota binding or real local SQLite queries and a simulated upstream model. No live chargeable inference was used.
@@ -37,7 +37,7 @@ The organisers' page check (`conformance/check_site.mjs`, on a branch of their r
 
 Two independent flaw hunts led to fixes: a way to end a check, clearer errors, a story-reader agent for Describe a delay, ATM and IMPS cases, a bill for My cases, framing and cache headers and many smaller items. All tests pass, `check:spec` passes, the browser test passes all seven groups, and the organisers' Stage 1 check (their main branch, commit `295c757`) passes on all three local sites with only the https warning. A bank check with a real model (Gemini 3.5 Flash-Lite) worked on the local copy before the latest changes. After the upload, a bank check and Describe a delay with a real model (Gemini 3.5 Flash-Lite) worked on the live desk.
 
-## Still to verify
+## Next steps
 
 Done on 16 December: the team repository, the three Cloudflare Pages deployments and the Stage 1 check on the live addresses. An independent check against the RBI texts also led to two fixes: national holidays are no longer counted as card working days, and the earliest Ombudsman filing date after a late reply was corrected.
 

@@ -5,6 +5,8 @@ const DIRECTIONS = "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=
 const RULES = {
   merchant: { days: 5, rate: 100, source: UPI },
   transfer: { days: 1, rate: 100, source: UPI },
+  atm: { days: 5, rate: 100, source: UPI }, // Annex row 1(a)
+  imps: { days: 1, rate: 100, source: UPI }, // Annex row 3(a)
   papers: { days: 30, rate: 5000, source: DIRECTIONS + "13140" }, // ¶¶354–360
   card: { days: 7, rate: 500, source: DIRECTIONS + "13155" }, // ¶19
   report: { days: 30, rate: 100, source: DIRECTIONS + "13154" } // ¶35
@@ -64,6 +66,12 @@ function cardDeadline(record, start, stop) {
   return due;
 }
 
+// The receipt uses this same net value at each step of the count-up.
+// All amounts are already validated whole rupees.
+export function remainingCompensation(days, rate, paid = 0) {
+  return Math.max(0, days * rate - paid);
+}
+
 /**
  * Estimate delay compensation for one reviewed record, through the end of asOf.
  * resolved is the reversal or late credit, return, closure, or date the corrected
@@ -75,7 +83,7 @@ export function calculate(record, asOf) {
   checkObject(record);
   const {
     id, type, date, resolved, paid, fault, lost, eligible, payee = "unknown",
-    domestic = true, resolutionKnown = true, compensationKnown = true
+    domestic = null, resolutionKnown = true, compensationKnown = true
   } = record;
   check(typeof id === "string" && id.trim().length > 0, "Record ID required.");
   check(typeof type === "string" && Object.hasOwn(RULES, type), "Unsupported case type.");
@@ -84,7 +92,9 @@ export function calculate(record, asOf) {
   check(typeof resolutionKnown === "boolean" && typeof compensationKnown === "boolean",
     "Specify whether resolution and compensation are known.");
   const papers = type === "papers";
-  const upi = type === "merchant" || type === "transfer";
+  // The payment rules of the 2019 circular. All cover domestic transactions only.
+  const upi = ["merchant", "transfer", "atm", "imps"].includes(type);
+  const sent = type === "transfer" || type === "imps";
   if (upi) check([true, false, null].includes(domestic), "Domestic status must be true, false or null.");
   if (papers || "fault" in record) check(["bank", "other", "unknown"].includes(fault), "Invalid responsibility.");
   if (papers || "lost" in record) check(typeof lost === "boolean", "Specify whether originals were lost or damaged.");
@@ -138,10 +148,12 @@ export function calculate(record, asOf) {
     return excluded("This filing predates the 26 April 2024 framework.", "Check the earlier process with the bureau.");
   }
   if (type === "card" && due === null) {
-    return excluded("The card still has outstanding dues.", "Ask for a balance statement and keep proof of clearance.");
+    return excluded("The seven working days start only when the card dues are paid.", "Ask for a balance statement and keep proof of clearance.");
   }
   if (upi && domestic === null) {
-    return uncertain("The payment location is unconfirmed.", "Confirm that both parties were in India.");
+    return uncertain("The payment location is unconfirmed.", type === "atm"
+      ? "Confirm the ATM was in India and the account was Indian."
+      : "Confirm that both parties were in India.");
   }
   if (!resolutionKnown || !compensationKnown) {
     const evidence = [];
@@ -154,8 +166,10 @@ export function calculate(record, asOf) {
       papers: "Confirm full repayment and the bank’s duty to release the documents.",
       merchant: "Confirm the debit and missing merchant confirmation. A purchase refund is a different case.",
       transfer: "Confirm the debit and check when the beneficiary was credited or the money reversed.",
+      atm: "Confirm the debit and that the ATM did not give you the cash.",
+      imps: "Confirm the debit and check when the beneficiary was credited or the money reversed.",
       card: "Confirm the closure request and when the card balance was cleared.",
-      report: "Confirm a credit information correction request. A score disagreement alone is insufficient."
+      report: "Confirm a request to correct credit information. Check the exclusions in paragraph 35(12), including disputes pending or decided in another forum."
     }[type];
     return uncertain("Eligibility needs evidence.", next);
   }
@@ -168,11 +182,11 @@ export function calculate(record, asOf) {
   if (papers && fault === "unknown") {
     return uncertain("Compensation depends on the bank causing the delay.", "Request the bank’s written reason for the delay.");
   }
-  if (type === "transfer" && payee === "unknown") {
+  if (sent && payee === "unknown") {
     return uncertain("The compensation recipient is unconfirmed.", "Ask whether the delay was in initiation or beneficiary credit.");
   }
 
-  const outstanding = Math.max(0, gross - paid);
+  const outstanding = remainingCompensation(daysLate, rate, paid);
   if (!outstanding) {
     return outcome("paid", 0, "Recorded compensation covers the delay so far.",
       resolved === null ? "Check again if the delay continues." : "Keep proof of the compensation credit.");
@@ -180,6 +194,8 @@ export function calculate(record, asOf) {
   const reason = {
     merchant: "The failed merchant payment exceeded the five-day reversal period.",
     transfer: payee === "sender" ? "The sender qualifies for the initiation delay." : "The beneficiary qualifies for the credit delay.",
+    atm: "The failed cash withdrawal was not reversed within five days.",
+    imps: payee === "sender" ? "The sender qualifies for the initiation delay." : "The beneficiary qualifies for the credit delay.",
     papers: `The bank caused a delay beyond the ${allowance}-day document period.`,
     card: "The estimated seven working days passed. Other bank holidays may change the deadline.",
     report: "The credit correction took over 30 days. This is one total across the bank and bureau."

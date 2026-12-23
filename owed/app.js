@@ -1,11 +1,19 @@
+import {rules,historyView} from './views.js';
 import { calculate, escalation } from './rules.js';
 import { parseIntake, redact } from './intake.js';
 import { fromBank } from './evidence.js';
+import { routing } from './agents.js';
 import { queryBanks, readStory } from './case-runner.js';
 import { installTour } from './tour.js';
 import { RULE_NAMES, OLD_NOTE, isOld, notStarted, stageHTML, lineFor, skippedLine, lettersFor, showBank, addLine, flySlip, printLine, turnBill, pause, calm, modelFailed } from './bill.js';
 
 const icons = {
+  moon:'<path d="M20.5 14.4A9 9 0 0 1 9.6 3.5 9 9 0 1 0 20.5 14.4Z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+  forward:'<path d="M3 12h18m-7-7 7 7-7 7"/>',
+  lock:'<rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/>',
+  pen:'<path d="M13 7 5 15l-1 5 5-1 8-8M14 6l3-3 4 4-3 3zM12 21h9"/>',
+  atm:'<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M5 12h1m12 0h1"/>',
   play:'<circle cx="12" cy="12" r="9.5"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor" stroke-width="1"/>',
   settings:'<circle cx="12" cy="12" r="3"/><path d="m10 2-.7 2.6-2 .9L5 4.4l-2.6 4L4.2 10v3.5L2.4 15l2.4 4 2.5-.7 2 1 .7 2.7h4l.7-2.7 2-1 2.5.7 2.4-4-1.8-1.5V10l1.8-1.6-2.6-4-2.3 1.1-2-.9L14 2z"/>',
   help:'<circle cx="12" cy="12" r="9.3"/><path d="M9 9a3 3 0 0 1 6 .4c0 2.1-3 2-3 4m0 3.5v.1"/>',
@@ -93,7 +101,6 @@ const asOf=()=>sample()&&reviewedOn?reviewedOn:today();
 const records=()=>sample()?verified:personal;
 const checked=()=>records().map(record=>({record,...calculate(record,asOf())}));
 const ago=(day,n)=>new Date(Date.parse(day)-86400000*n).toISOString().slice(0,10);
-const heading=(title,right='',sub='')=>`<div class="title"><div><h1>${title}</h1>${sub?`<p class="lede">${sub}</p>`:''}</div>${right}</div>`;
 const mark=(name,variant='')=>`<span class="mark ${variant}">${icon(name)}</span>`;
 const facts=rows=>`<dl>${rows.map(([k,v])=>`<div class="fact"><dt>${k}</dt><dd>${safe(v)}</dd></div>`).join('')}</dl>`;
 const notice=(s,action='',tone='')=>`<div class="notice ${tone}">${icon(tone==='good'?'shield':'info')}<span>${s}</span>${action}</div>`;
@@ -111,7 +118,16 @@ let pressedOutside=false;
 dialog.addEventListener('pointerdown',e=>pressedOutside=e.target===dialog);
 dialog.addEventListener('click',e=>{if(e.target===dialog&&pressedOutside&&e.detail<2)close();pressedOutside=false});
 document.querySelectorAll('[data-icon]').forEach(n=>n.outerHTML=icon(n.dataset.icon));
-document.querySelectorAll('nav a').forEach((n,i)=>n.innerHTML=icon(['grid','book','activity'][i])+n.innerHTML);
+
+// A display preference only. No local or session storage holds cases or keys.
+const themeButton=$('.theme');
+themeButton.addEventListener('click',()=>{
+ const dark=document.documentElement.dataset.theme!=='dark';
+ document.documentElement.dataset.theme=dark?'dark':'light';
+ themeButton.setAttribute('aria-pressed',String(dark));
+ themeButton.title=dark?'Use light theme':'Use dark theme';
+ themeButton.innerHTML=icon(dark?'sun':'moon');
+});
 
 function card(c,i,demo,through){
  const r=c.record, [kind,,,state]=labels[r.type], [key,,,glyph]=kinds[kind], start=startLabel(r);
@@ -121,13 +137,22 @@ function card(c,i,demo,through){
  const badge=notStarted(c)?'Not started':openCase?`${c.daysLate} day${c.daysLate!==1?'s':''} late`:{'paid':'Paid','on-time':r.resolved?'On time':'Within time','ineligible':'Excluded','uncertain':'Needs review'}[c.status];
  const formula=notStarted(c)?'Starts when dues are paid':uncertain?'More evidence needed':c.status==='ineligible'?'Outside this rule':c.status==='paid'?'Compensation received':c.daysLate?`${c.daysLate} day${c.daysLate===1?'':'s'} × ${rupees(c.rate)}${r.paid?' less '+rupees(r.paid):''}`:r.type==='card'?'7 working days':`${allowed}-day allowance`;
  const ratio=allowed?Math.min(100,100*(days>allowed?allowed/days:days/allowed)):0;
+ // On an overdue case, the end of the bar is the last day counted.
+ // The deadline belongs at the transition from the allowance to the delay.
+ // An excluded or undecided case is never drawn as late.
+ const overdue=(openCase||c.status==='paid')&&c.dueDate&&days>allowed&&r.resolutionKnown!==false&&c.daysLate>0;
+ const endDate=overdue?(r.resolved?'Resolved ':'As of ')+date(r.resolved||through):
+   c.dueDate?'Due '+date(c.dueDate):'Awaiting cleared dues';
  const desc=isOld(c,through)?OLD_NOTE:r.id==='LOAN-3001'?'Sample assumes the bank caused the delay.':r.id==='PAY-1004'?'Sent to you. Late-credit pay goes to the receiver.':r.type==='card'?'Estimate only. Other bank holidays may change the deadline.':r.type==='papers'&&r.fault==='unknown'?'Bank responsibility needs confirmation.':'';
  return `<article class="card">
  <div class="case-head">${mark(glyph,key==='two'?'violet':'')}<div class="name"><h3>${types[r.type]}</h3><div class="tiny">${demo?bankNames[key]+' · '+safe(r.id):'Self-reported'}</div></div>
  <span class="tag ${openCase?'':uncertain||c.status==='ineligible'?'gray':'good'}">${icon(openCase?'clock':uncertain||c.status==='ineligible'?'info':'check')}${badge}</span></div>
  <div class="detail"><span class="money">${rupees(c.outstanding)}</span><small>${formula}</small></div>
- <div class="track ${key==='two'?'violet':''} ${openCase?'':'off'}" aria-hidden="true"><b style="width:${ratio}%"></b></div>
- <div class="line"><span>${start} ${date(r.date)}</span><span>${c.dueDate?'Due '+date(c.dueDate):'Awaiting cleared dues'}</span></div>
+ <div class="timeline" style="--progress:${ratio}%">
+  ${overdue?`<span class="due-mark">Due ${date(c.dueDate)}</span>`:''}
+  <div class="track ${key==='two'?'violet':''} ${overdue?'':'off'}" aria-hidden="true"><b></b></div>
+  <div class="line"><span>${start} ${date(r.date)}</span><span>${endDate}</span></div>
+ </div>
  ${desc?`<div class="tiny caveat">${desc}</div>`:''}
  <div class="case-foot"><div class="row"><span class="tiny">${icon('clock')}${state} ${r.resolutionKnown===false?'unknown':r.resolved?'complete':'pending'}</span>${btn('View breakdown'+icon('chevron'),'detail','link',`data-i="${i}" aria-label="View breakdown for ${types[r.type]}"`)}</div></div></article>`;
 }
@@ -163,10 +188,10 @@ const side=kind=>({bank:kinds[kind][0],bankName:bankNames[kinds[kind][0]]});
 const billLine=(c,day)=>lineFor(c,day,side(labels[c.record.type][0]));
 const gapLine=(kind,status)=>skippedLine(refs[kind+'_ref'],kinds[kind][1],status,side(kind));
 // The two banks and the bill, drawn from the same records as the case cards.
-function bill(list,skipped,day,tourPage){
+function bill(list,skipped,day,tourPage,intro,tools){
  const running=!tourPage&&live, shown=tourPage?standard:refs;
  const lines=running?live.lines:[
-  ...list.map(c=>({...billLine(c,day),shown:true})),
+  ...list.map((c,caseIndex)=>({...billLine(c,day),shown:true,caseIndex})),
   ...(report&&!tourPage?skipped.map(k=>({...gapLine(k,report.errors[k]==='CANCELLED'?'stopped':report.statuses[k]),shown:true})):[])
  ].sort((a,b)=>a.bank.localeCompare(b.bank));
  const total=running?live.total:list.reduce((s,c)=>s+(c.outstanding??0),0);
@@ -175,28 +200,29 @@ function bill(list,skipped,day,tourPage){
   const mine=Object.keys(kinds).filter(k=>kinds[k][0]===bank&&shown[k+'_ref']);
   const got=k=>report?.statuses[k];
   const state=!mine.length?'out':running?live.banks[bank]:!report||tourPage?'idle':
+   mine.some(k=>got(k)==='found')&&!mine.every(k=>got(k)==='found')?'partial':
    ['declined','not-found'].find(s=>mine.some(k=>got(k)===s))||(mine.every(k=>got(k)==='found')?'shown':mine.some(k=>report.errors[k]==='CANCELLED')?'stopped':mine.some(k=>report.errors[k]==='BANK_TIMEOUT')?'bankslow':mine.some(k=>report.errors[k]==='TIMEOUT')?'timeout':mine.some(k=>modelFailed(report.errors[k]))?'model':'unavailable');
-  return {bank,name:bankNames[bank],about:bankAbout[bank],state,url:statementURL(bank,shown),refs:mine.map(k=>[kinds[k][1],shown[k+'_ref']])};
+  return {bank,name:bankNames[bank],about:bankAbout[bank],state,url:statementURL(bank,shown),refs:mine.map(k=>[kinds[k][1],shown[k+'_ref'],!running&&!tourPage&&report?got(k)||'unavailable':''])};
  });
- return stageHTML({day,sides,lines,total,flipped,running:Boolean(running),
-  note:unsure?`${unsure} case${unsure===1?' needs':'s need'} one more fact and ${unsure===1?'is':'are'} not added.`:'',
+ return stageHTML({intro,tools,day,sides,lines,total,flipped:tourPage?false:flipped,running:Boolean(running),
+  note:unsure?`${unsure} case${unsure===1?' needs':'s need'} more evidence and ${unsure===1?'is':'are'} not added.`:'',
   stamp:running||!total?null:thump?'thump':'still',
   letter:running?'':lettersFor(lines,day)});
 }
 // The visitor's own cases on the same bill, with one letter for each on the back.
-function ownBill(list,day){
- const lines=list.map(c=>({...lineFor(c,day,{bank:'mine',bankName:''}),shown:true}));
+function ownBill(list,day,intro){
+ const lines=list.map((c,caseIndex)=>({...lineFor(c,day,{bank:'mine',bankName:''}),shown:true,caseIndex}));
  const unsure=list.filter(c=>c.outstanding===null).length;
  const total=list.reduce((s,c)=>s+(c.outstanding??0),0);
- return stageHTML({day,sides:null,lines,total,flipped,source:'your dates',
-  note:unsure?`${unsure} case${unsure===1?' needs':'s need'} one more fact and ${unsure===1?'is':'are'} not added.`:'',
+ return stageHTML({intro,day,sides:null,lines,total,flipped,source:'your dates',
+  note:unsure?`${unsure} case${unsure===1?' needs':'s need'} more evidence and ${unsure===1?'is':'are'} not added.`:'',
   stamp:total?'still':null,
   letter:list.filter(c=>c.outstanding>0).map(c=>draftLetter(c,false,day)).join('\n\n----------\n\n')});
 }
 function overview(tourPage){
  const demo=tourPage ? tourPage==='demo' : sample(), through=tourPage?today():asOf();
  const example=[
-  {id:'PAY-1001',type:'merchant',date:ago(through,9),resolved:null,paid:0,eligible:true},
+  {id:'PAY-1001',type:'merchant',domestic:true,date:ago(through,9),resolved:null,paid:0,eligible:true},
   {id:'LOAN-3001',type:'papers',date:ago(through,40),resolved:null,fault:'bank',lost:false,paid:0,eligible:true}
  ];
  const list=tourPage ? (demo?example:[]).map(record=>({record,...calculate(record,through)})) : checked();
@@ -207,59 +233,79 @@ function overview(tourPage){
  const toggle=`<div class="toggle" role="group" aria-label="Case source">${btn(icon('lab')+'Demo cases','demo','',`aria-pressed="${demo}"`)}${btn(icon('user')+'My cases','personal','',`aria-pressed="${!demo}"`)}</div>`;
  const dataTitle=demo?tourPage?'Tour example':report?list.length+' of '+(list.length+skipped.length)+' records checked':'Fictional records':'Entered by you';
  const summary=pending?(busy?'Checking…':report?'No records':'Check bank delays'):uncertain===list.length&&uncertain?'Needs review':rupees(total);
- const heroButton=demo?btn(icon(report?'refresh':'shield')+(busy?'Checking records…':report&&!tourPage?'Check again':'Check what they owe me'),'check','btn',(busy?'disabled ':'')+'data-agent-check="start"')+(busy&&!tourPage?btn('End check','stop','btn stop'):''):btn(icon('plus')+'Add a case','add');
+ const complete=demo&&!busy&&!tourPage&&report&&list.length&&!skipped.length;
+ const heroButton=demo?btn((busy?icon('clock')+'Checking records…':report&&!tourPage?icon('refresh')+'Check again':'Check what they owe me'+icon('forward')),'check',complete?'link':'btn primary',(busy?'disabled ':'')+'data-agent-check="start"')+(busy&&!tourPage?btn('End check','stop','btn stop'):''):btn(icon('plus')+'Add a case','add','btn primary');
  const failed=report?Object.values(report.errors).some(modelFailed):false;
- const tools=demo?btn(icon('switch')+'Change scenario','scenario','btn',busy?'disabled':''):btn(icon('paper')+'Describe a delay','describe');
+ const tools=demo?btn(icon('switch')+'Change scenario','scenario','link',busy?'disabled':''):btn(icon('pen')+'Describe a delay','describe','btn light');
  let msg='';
  if(demo){
-   msg=!report||tourPage?notice('<strong>Demo mode.</strong> You choose which fictional banks can share their sample records. '+(provider?'The agents run on your own model.':funded?'The agents run on a free AI model.':'The agents follow a script, with no AI model, unless you add your own key in Agent settings.'),btn('Start guided tour','tour','link')):
+   msg=!report||tourPage?'':
    skipped.length?notice('<strong>Incomplete check.</strong> '+(failed?safe(modelError()):'Only records received with permission can contribute to this estimate.'),btn('View activity','activity','link'),'warn'):
    notice('<strong>Records checked.</strong> Open a breakdown to see the calculation and next steps.',btn('View activity','activity','link'),'good');
  }
  if(demo&&!tourPage&&report?.draftText&&Object.keys(report.draftText).length)msg+=notice('Your drafts are ready. Open an eligible case and select “Review draft”.');
  if(uncertain)msg=notice('Cases that need more evidence are excluded. Open the breakdown to see what’s missing.','','warn')+msg;
- const cases=list.length||(demo&&report)?`<div class="grid">${list.map((c,i)=>card(c,i,demo,through)).join('')}${skipped.map(missing).join('')}</div>`:
-  demo?'<p>The breakdown of each case appears here after the check.</p>':
-  `<div class="panel empty">${mark('paper','blue')}<h3>Check a bank delay</h3><p>Add dates by hand or describe what happened. Your cases stay in this tab until you reload or close it.</p>${btn('Describe what happened','describe','btn light')}</div>`;
- return heading(demo?'Your bank charges you for being late. <em>Now here is their bill.</em>':'Compensation overview',toggle,
-   demo?'In India, RBI rules make banks pay you for some delays: failed UPI, IMPS and ATM transactions, loan papers, card closure and credit report fixes. Owed adds it up.':'Your own dates, worked out against RBI delay rules.')+
- `<section class="hero"><img class="scene" src="./scene.svg" alt=""><div class="hero-body">
- <div class="hero-label">Estimated compensation ${btn(icon('info'),'estimate','','aria-label="About this estimate"')}</div>
- <div class="total ${summary.length>12?'lead':''}" aria-live="polite">${summary}</div>
- <div class="meta">${icon('date')}<span>As of ${date(through)}</span><b></b><span>${dataTitle}</span></div>${heroButton}
- </div></section>${demo?bill(list,skipped,through,tourPage):list.length?ownBill(list,through):''}
- <div class="section"><h2>${demo?'Demo cases':'My cases'} ${list.length?`<span class="count">${list.length}</span>`:''}</h2>${tools}</div>`+
- cases+msg;
+ const cases=`<div class="grid">${list.map((c,i)=>card(c,i,demo,through)).join('')}${skipped.map(missing).join('')}</div>`;
+ const initial=demo&&pending&&!report&&!tourPage;
+ const routeLabel=provider?'Uses your selected model. Approve each bank separately.':funded?'Free model. Approve each bank separately.':'Scripted demo. No login or AI key needed.';
+ const empty=!demo&&!list.length;
+ const lead=initial?`Your bank is late.<br><em>Now here is <span>their bill.</span></em>`:`What happened<br><em>at your bank?</em>`;
+ const blurb=initial?'In India, RBI rules can make banks pay for late UPI, IMPS and ATM refunds, loan papers, card closure and credit report fixes. Each demo bank’s agent asks you first.':'Pick a delay to enter your dates, or describe it in your own words. You can review every detail before saving.';
+ const breakdown=btn(icon('list')+'See breakdowns','breakdowns',complete?'btn primary':'link');
+ const actions=complete?breakdown+heroButton:heroButton+(busy&&!tourPage?'':demo?initial?btn(icon('play')+'Guided tour','tour','link'):breakdown:tools);
+ const intro=`<section class="hero${initial?' welcome':empty?' welcome own':' summary'}">
+ ${toggle}
+ ${initial||empty?`<h1>${lead}</h1>
+ <p class="lede">${blurb}</p>
+ <span class="total sr" aria-hidden="true">${summary}</span>`:
+ `<h1 class="hero-label">${demo?'Estimated compensation':'My compensation'} ${btn(icon('info'),'estimate','','aria-label="About this estimate"')}</h1>
+ <div class="total ${summary.length>12?'lead':''}">${summary}</div>
+ <div class="meta">${icon('date')}${date(through)} <b></b> ${dataTitle}</div>
+ <p class="lede">${demo?uncertain?'Cases with missing evidence stay out of the total.':list.length?'Select a line on the bill to see the calculation and next steps.':'No verified records to add. Check your choices and try again.':'These estimates use your dates. Review a case below to edit it or see your next step.'}</p>`}
+ <div class="check-tools section">${actions}</div>
+ <p class="run-note">${icon(demo?'shield':'lock')}${demo?routeLabel:'Your cases clear on reload. '+(provider?'Descriptions go to your selected model.':'This tab processes your descriptions locally.')}</p>
+ </section>`;
+ if(demo)return bill(list,skipped,through,tourPage,intro,tools)+
+  (!initial?`${msg}<div class="section"><h2 id="case-list" tabindex="-1">Case breakdowns</h2></div>${cases}`:'');
+ if(empty){
+  const glyphs=['merchant','arrows','atm','arrows','house','wallet','paper'];
+  return `<div class="own-desk">${intro}<section class="picker" aria-label="Quick case entry">
+   <h2>Choose a delay</h2>
+   <div class="picker-list">${Object.entries(types).map(([type,name],i)=>btn(icon(glyphs[i])+name+icon('chevron'),'choose','pick',`data-type="${type}"`)).join('')}</div>
+   </section></div>`;
+ }
+ return ownBill(list,through,intro)+msg+`<div class="section"><h2 id="case-list" tabindex="-1">My cases <span class="count">${list.length}</span></h2></div>${cases}`;
 }
-function rules(){
- const items=[
- ['arrows','UPI merchant payment','5 calendar days','₹100 per late day','For a domestic UPI payment, your account was debited and the shop received no confirmation. Allow five days after the transaction for reversal. A refund for a completed purchase is a separate issue.','Effective 15 Oct 2019 · Annex, row 4(b)',11693],
- ['wallet','UPI transfer','1 calendar day','₹100 per late day','For an eligible failed domestic UPI transfer, check who was affected. A beneficiary credit delay can entitle the recipient. An initiation delay can entitle the sender. If you sent money that came back late, ask your bank whether it pays you.','Effective 15 Oct 2019 · Annex, row 4(a)',11693],
- ['wallet','ATM cash not given','5 calendar days','₹100 per late day','Your account was debited at an ATM in India but the cash did not come out. The bank should put the money back within five days, and pays you for each day after that.','Effective 15 Oct 2019 · Annex, row 1(a)',11693],
- ['arrows','IMPS transfer','1 calendar day','₹100 per late day','For a failed domestic IMPS transfer. A late credit can entitle the recipient and a late start at the sending bank can entitle the sender. If your money came back late, ask your bank whether it pays you.','Effective 15 Oct 2019 · Annex, row 3(a)',11693],
- ['house','Property documents','30 or 60 days','₹5,000 per late day','A commercial bank must release original documents after a home loan or other personal loan is fully repaid or settled. The bank must be responsible for the delay. Lost or damaged originals allow 60 days. Ask the lender to help obtain duplicates and cover the cost. Covers releases due from 1 December 2023.','Updated 1 Oct 2026 · ¶¶354–360',13140],
- ['wallet','Credit card closure','7 working days','₹500 per late day','Count from the later of the closure request and clearing dues. We skip Sundays, second and fourth Saturdays, 26 January, 15 August and 2 October. Other bank holidays can move the deadline later, so this estimate may be too high. Late days are calendar days. Card issuers that are not banks follow the same rule under a separate RBI direction.','Credit Cards Directions · ¶19',13155],
- ['paper','Credit report correction','30 calendar days','₹100 per late day','For qualifying correction complaints filed with a lender or credit bureau. Count until the corrected report is sent. The total is shared across responsible institutions. Check for a credit within five working days after resolution.','Credit Information Reporting Directions · ¶35',13154],
- ['paper','RBI Ombudsman','Usually 30 days','See filing window','First complain to the institution and keep proof. An unsatisfactory reply may allow earlier escalation. Other eligibility requirements also apply. Check the timing for each complaint separately.','Effective 1 Jul 2026 · Clause 10',0]];
- return heading('RBI rules')+`<p class="intro">How the Reserve Bank of India’s delay rules apply to our estimates. Sources last checked 12–17 December 2026. Other delay types, such as card payments, Aadhaar Pay, NACH and wallet failures, have their own deadlines. Check current rules before filing.</p><div class="grid">${items.map(([ico,title,time,rate,desc,when,id])=>`<article class="panel rule" style="margin:0">${mark(ico,'blue')}<h3>${title}</h3><p>${desc}</p><div class="row"><strong>${time}</strong><strong>${rate}</strong></div><p class="muted">${when}</p><div class="row">${external(id===11693?'https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=11693':id?'https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id='+id:infoURL,'Read RBI guidance')}${!id?btn('Check dates','escalate','link'):''}</div></article>`).join('')}</div>`;
-}
-function historyView(){
- return heading('Activity',activity.length?btn('Clear activity','clear'):'')+'<p class="intro">What the agents did and what you allowed, in this tab. References and records are never listed. These entries clear on reload.</p>'+
- (activity.length?`<div class="panel activity">${activity.map(e=>`<div class="fact">${mark('activity','blue')}<div><strong>${safe(e.label)}</strong><div class="tiny">${safe(e.extra)}</div></div><time>${safe(e.time)}</time></div>`).join('')}</div>`:`<div class="panel empty">${mark('activity','blue')}<h3>No activity yet</h3><p>Check bank records or add a case to start a timeline.</p>${btn('View overview','overview','btn primary')}</div>`);
-}
+const viewHelpers={btn,icon,mark,external,safe,infoURL};
 function render(tourPage){
  const route=tourPage ? '#'+tourPage : location.hash;
  const page=['#rules','#activity'].includes(route)?route:'#overview';
  document.querySelectorAll('nav a').forEach(a=>{const on=a.hash===page;a.classList.toggle('active',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- main.innerHTML=page==='#rules'?rules():page==='#activity'?historyView():overview(tourPage);
+ main.innerHTML=page==='#rules'?rules(viewHelpers):page==='#activity'?historyView(activity,viewHelpers):overview(tourPage);
  // The stamp lands only on the first drawing after a check.
- if(page==='#overview')thump=false;
+ if(page==='#overview'){
+  if(!tourPage&&!busy&&thump){
+   const amount=main.querySelector('.total');
+   if(amount)$('#announce').textContent=(thump==='stopped'?'Check stopped. ':'Check complete. ')+amount.textContent;
+   if(!calm()&&amount&&!amount.classList.contains('sr')){
+    amount.animate([{transform:'translateY(6px)',opacity:.5},{transform:'translateY(0)',opacity:1}],{duration:320,easing:'ease-out'});
+   }
+  }
+  thump=false;
+ }
 }
 window.addEventListener('pagehide',()=>{
  stopper?.abort();
  provider=null;personal=[];verified=[];queue=[];report=null;activity=[];reviewedOn=null;live=null;flipped=false;
  if(dialog.open)close();
+ $('#announce').textContent='';
  render();
+});
+// The hash selects a view. A native #main jump would reset it to Overview.
+$('.skip').addEventListener('click',event=>{
+ event.preventDefault();
+ main.focus({preventScroll:true});
+ main.scrollIntoView({block:'start'});
 });
 const guide=installTour({render, isBusy:()=>busy||dialog.open});
 // Going Back while a bank is asking stops the check instead of answering for the visitor.
@@ -271,7 +317,7 @@ const dateField=(name,title,value,required=true)=>`<label>${title}<input type="d
 const end=(label='Save case',prev='',attrs='')=>`<div class="navact">${prev}<button class="btn primary" ${attrs}>${label}</button></div>`;
 const steps=(...args)=>`<div class="navact">${args.join('')}</div>`;
 function scenarioView(){
- open('Choose a demo scenario',`<p>Use the fictional references below. Leave a field empty to skip it. Sample dates move with today in India.</p>
+ open('Choose a demo scenario',`<p>Use the fictional references below. Leave a field empty to skip it. Sample dates update daily in India.</p>
  <form id="scenarioForm">${select('scenario','Scenario',Object.fromEntries(Object.entries(scenarios).map(([k,v])=>[k,v[0]])),scenario)}
  ${['one','two'].map(bank=>`<div class="row"><h3>${bankNames[bank]}</h3>${external(banks[bank]+'/','View statement')}</div>
  <div class="pair">${Object.entries(kinds).filter(([,v])=>v[0]===bank).map(([k,[,title,pfx]])=>`<label>${title}<input type="text" maxlength="9" placeholder="${pfx}-####" pattern="${pfx}-[0-9]{4}" name="${k}_ref" autocomplete="off" value="${safe(refs[k+'_ref'])}"></label>`).join('')}</div>`).join('')}
@@ -299,25 +345,40 @@ async function consent({bank,name,origin,cases}){
  if(check?.aborted)return false;
  if(live){live.banks[bank]='knock';showBank(bank,'knock')}
  await pause(450);
- if(!busy||check?.aborted)return false;
+ if(!busy||!live||check?.aborted)return false;
+ // Never put a permission card over another page. The check waits until the visitor is back on the desk.
+ while(['#rules','#activity'].includes(location.hash)){
+  await new Promise(done=>{addEventListener('hashchange',done,{once:true});check?.addEventListener('abort',done,{once:true})});
+  if(!busy||!live||check?.aborted)return false;
+ }
  return new Promise(resolve=>{
   answerConsent=resolve;
-  open('Allow '+safe(name)+'?',`<p>Owed will load this fictional bank’s agent in your browser for one check.</p>
-  <div class="subtle"><strong>${safe(origin)}</strong></div>
-  ${facts(cases.map(k=>[kinds[k][1],refs[k+'_ref']]))}
-  <p>Only the displayed references go to this bank. ${provider?'Your selected model receives the agent instructions.':funded?'The free model receives the agent instructions.':'This check uses local routing without an external model.'} No personal cases or API keys go to the bank.</p>
-  ${steps(btn('Decline','decline'),btn(icon('shield')+'Allow once','allow','btn primary'))}`);
+  const selectedBanks=[...new Set(Object.keys(kinds).filter(k=>refs[k+'_ref']).map(k=>kinds[k][0]))];
+  live.asked??=new Set();
+  live.asked.add(bank);
   dialog.dataset.bank=bank;
+  const route=provider?'Your model receives the agent instructions.':funded?'The free model receives the agent instructions.':'No external AI model is used.';
+  open('Allow '+safe(name)+'?',`<div class="permission-banner">
+   <img src="./stamp-${bank}.svg" alt="" width="68" height="54">
+   <div><strong>Bank ${live.asked.size} of ${selectedBanks.length}</strong><small>${safe(origin)}</small></div>
+   <div class="progress-dots" aria-hidden="true">${selectedBanks.map((k,i)=>`<i class="${i<live.asked.size?'done':''}"></i>`).join('')}</div></div>
+   <p>Owed will load this fictional bank’s agent in your browser and ask it for ${cases.length===1?'one record':'these records'}, once.</p>
+   ${facts(cases.map(k=>[kinds[k][1],refs[k+'_ref']]))}
+   <div class="privacy-line">${icon('shield')}<p>Only the references above go to this bank. Your own cases and API key stay separate.</p></div>
+   <p class="fine-print">${route} Requests already in progress may finish if you stop.</p>
+   ${steps(btn('Decline','decline'),btn(icon('shield')+'Allow once','allow','btn primary'))}`);
   // Start on the title, so a second press of Enter cannot answer for the visitor.
   $('#dialog-title').focus();
  });
 }
 // Stopping keeps only what the visitor already allowed and received.
 function stopCheck(){stopper?.abort();if(answerConsent)close()}
+// After a case is saved or deleted the old button is gone, so keyboard users land on the list.
+function focusCases(){($('#case-list')||$('.toggle [aria-pressed=true]'))?.focus({preventScroll:true})}
 async function bankCheck(requestDraft=false){
  if(busy)return;
  verified=[];report=null;busy=true;reviewedOn=today();flipped=false;stopper=new AbortController();
- const own=Boolean(provider),{signal}=stopper;
+ const own=Boolean(provider),{signal}=stopper,day=reviewedOn;
  live={banks:{one:'waiting',two:'waiting'},lines:[],total:0};printing=Promise.resolve();
  render();
  $('.bill-stage')?.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'});
@@ -333,6 +394,7 @@ async function bankCheck(requestDraft=false){
   }).catch(()=>{line.shown=true});
  };
  const onRecord=(kind,row)=>{
+  if(today()!==reviewedOn){stopper?.abort();return}
   try{
    const [record]=fromBank({[kind+'_record']:row},refs);
    print({...billLine({record,...calculate(record,reviewedOn)},reviewedOn),shown:false},true);
@@ -354,7 +416,7 @@ async function bankCheck(requestDraft=false){
     if(messages[e.type])log(messages[e.type],[bankNames[e.bank],kinds[e.case]?.[1]].filter(Boolean).join(' · ')||'In this browser');
     if(e.type==='model')log((e.mock?'Scripted step by ':'AI call by ')+e.agent,e.mock?'No AI model, a script in this browser':e.model+' at '+e.host);
     if(e.type==='tool')log('Tool used by '+e.agent,e.tool);
-    if(e.type==='fetch')log('Partner agent loaded','https://'+e.host);
+    if(e.type==='fetch')log('Partner agent loaded',Object.values(banks).find(url=>new URL(url).host===e.host)??e.host);
     if(e.type==='approved')move(e.bank,'sending');
     if(['declined','not-found','unavailable'].includes(e.type)){
      const stopped=e.code==='CANCELLED';
@@ -367,6 +429,14 @@ async function bankCheck(requestDraft=false){
     return results.length+' records reviewed. See the local breakdown for eligibility, estimates and next steps.';
   }});
   await printing;
+  // Leaving the page clears the session. That is a stop, not a new date.
+  if(reviewedOn!==day){toast('Check stopped.');return}
+  if(today()!==reviewedOn){
+   verified=[];report=null;reviewedOn=null;
+   toast('The date changed in India. Please check again for today’s estimate.');
+   log('Date changed during the check','Discarded results from different days');
+   return;
+  }
   report={...result,own};
   if(result.draftText)log('Private drafts prepared',Object.keys(result.draftText).length+' eligible cases · Open a breakdown to review');
   verified=fromBank(result.records,refs).filter(r=>{
@@ -384,9 +454,15 @@ async function bankCheck(requestDraft=false){
  }finally{
   if(answerConsent)close();
   await printing;
-  busy=false;live=null;stopper=null;thump=true;render();
+  busy=false;live=null;stopper=null;
+  thump=report?(Object.values(report.errors??{}).includes('CANCELLED')?'stopped':true):false;
+  render();
   // Keep keyboard users where they started the check.
-  if(document.activeElement===document.body)$('.hero [data-agent-check="start"]')?.focus({preventScroll:true});
+  if(document.activeElement===document.body){
+   const start=$('.hero [data-agent-check="start"]');
+   start?.focus({preventScroll:true});
+   start?.scrollIntoView({block:'nearest'});
+  }
  }
 }
 function showDetail(){
@@ -415,7 +491,7 @@ function draftLetter(c,demo,day){
  const subject=subjects[r.type],unknown=c.outstanding===null;
  if(!unknown&&c.outstanding<=0)return;
  const amount=unknown?'Please confirm the relevant dates, the cause of the delay and any compensation already paid.':
-  `I estimate ${rupees(c.outstanding)} in outstanding compensation as of ${date(day)}, allowing for ${rupees(r.paid)} in recorded compensation. Please review eligibility and credit any amount due.`;
+  `I estimate ${rupees(c.outstanding)} in outstanding compensation as of ${date(day)}, allowing for ${rupees(r.paid)} in recorded compensation. ${r.type==='report'?'This estimate covers all responsible institutions together. Please credit only the share for which you are responsible.':'Please review eligibility and credit any amount due.'}${demo&&r.id==='LOAN-3001'?' This example assumes the bank caused the delay.':''}`;
  const event={merchant:'a merchant payment',transfer:r.payee==='beneficiary'?'a UPI transfer sent to me':'a UPI transfer',atm:'an ATM cash withdrawal',imps:r.payee==='beneficiary'?'an IMPS transfer sent to me':'an IMPS transfer',papers:'a loan repaid',card:'a card closure requested',report:'a report correction complaint filed'}[r.type];
  return `${demo?'FICTIONAL EXAMPLE — DO NOT SEND\n\n':''}Subject: ${unknown?'Request for information on':'Review of'} ${subject} delay
 
@@ -432,12 +508,21 @@ Please acknowledge this ${unknown?'request':'complaint'} and provide a tracking 
 Regards,
 [Your name]`;
 }
+// A textarea prints only the visible portion. Mirror the edited letter for printing.
+window.addEventListener('beforeprint',()=>{
+ const draft=$('#draft');
+ if(!dialog.open||!draft)return;
+ const copy=document.createElement('div');
+ copy.id='print-draft';copy.textContent=draft.value;
+ document.body.append(copy);
+});
+window.addEventListener('afterprint',()=>$('#print-draft')?.remove());
 function showDraft(){
  const c=checked()[selected],r=c.record,unknown=c.outstanding===null;
  const prepared=sample()&&report?.draftText?.[r.id];
  const letter=prepared||draftLetter(c,sample(),asOf());
  if(!letter)return;
- open(unknown?'Request for evidence':'Complaint draft',`<p>Review the dates before use. Nothing has been filed. Keep proof of receipt if you submit a complaint.</p><textarea id="draft" rows="12" aria-label="Editable letter" spellcheck="false">${safe(letter)}</textarea>${steps(btn('Back','detail'),btn(icon('copy')+'Copy draft','copy','btn primary'))}`);
+ open(unknown?'Request for evidence':'Complaint draft',`<p>Review the dates before use. Nothing has been filed. Keep proof of receipt if you submit a complaint.</p><textarea id="draft" rows="12" aria-label="Editable letter" spellcheck="false">${safe(letter)}</textarea>${steps(btn('Back','detail'),btn('Print','print'),btn(icon('copy')+'Copy draft','copy','btn primary'))}`);
 }
 function escalationView(){
  open('Ombudsman timing',`<p>Start only after the bank receives your complaint. Keep proof. This check covers timing under the 2026 scheme, subject to other filing requirements.</p>
@@ -452,14 +537,17 @@ function escalationView(){
 }
 function personalForm(r={},index=-1){
  edit=index;
- open(index>=0?'Edit case':queue.length?'Review this case':'Add a case',`${queueNote&&queue.length?notice(safe(queueNote)):''}<p>Only enter dates and amounts. This stays in memory in this tab.</p>
- <form id="caseForm">${select('type','Type of delay',{'':'Select a case',...types},types[r.type]?r.type:'')}
- <div id="fields"></div>
+ open(index>=0?'Edit case':queue.length?'Review this case':'Add a case',`${queueNote&&queue.length?notice(safe(queueNote)):''}<p>Use dates and amounts only. Your case stays in this tab.</p>
+ <form id="caseForm"><fieldset><legend>1 &nbsp; Eligibility</legend>${select('type','Type of delay',{'':'Select a case',...types},types[r.type]?r.type:'')}
+ <div id="fields"></div></fieldset>
+ <fieldset><legend>2 &nbsp; Dates and outcome</legend>
  ${dateField('date','Start date',r.date)}
  ${select('resolution','Outcome',{'':'Choose one',pending:'Still unresolved',done:'Resolved on a known date',unknown:'I’m not sure'},index<0?'':r.resolutionKnown===false?'unknown':r.resolved?'done':'pending')}
  <div id="resolution-date">${dateField('resolved','Resolved on',r.resolved,false)}</div>
+ </fieldset>
+ <fieldset><legend>3 &nbsp; Prior compensation</legend>
  ${select('payment','Delay compensation already received',{'':'Choose one',none:'None',paid:'I know the amount',unknown:'I’m not sure'},index<0?'':r.compensationKnown===false?'unknown':r.paid?'paid':'none')}
- <label id="paid-field">Amount credited (₹)<input type="number" name="paid" min="1" step="1" max="99999999" value="${r.paid||''}"><small>Exclude the original transaction amount.</small></label>
+ <label id="paid-field">Amount credited (₹)<input type="number" name="paid" min="1" step="1" max="99999999" value="${r.paid||''}"><small>Exclude the original transaction amount.</small></label></fieldset>
  ${end(queue.length>1?'Save and review next':'Save case',btn('Cancel','close'))}</form>`);
  const el=$('#caseForm').elements;
  const tri={'unknown':'I’m not sure',yes:'Yes',no:'No'};
@@ -472,7 +560,7 @@ function personalForm(r={},index=-1){
  }
  (el.type.onchange=()=>{
   const type=el.type.value,same=r.type===type;
-  const q={merchant:'Was your account debited without confirmation at the shop, for reasons outside your control?',atm:'Was your account debited without the ATM giving you the cash, for reasons outside your control?',imps:'Was your account debited without the beneficiary receiving the IMPS transfer, for reasons outside your control?',transfer:'Was the account debited without the beneficiary receiving the transfer, for reasons outside your control?',papers:'Was it a home loan or other personal loan from a commercial bank, now fully repaid or settled?',card:'Did you request closure of a credit card with the issuer?',report:'Is this a complaint to a lender or credit bureau about wrong credit information? Answer No if it is only about your score, or is already before a court or consumer commission.'}[type];
+  const q={merchant:'Was your account debited without confirmation at the shop, for reasons outside your control?',atm:'Was your account debited without the ATM giving you the cash, for reasons outside your control?',imps:'Was the sender’s account debited without the beneficiary receiving the IMPS transfer, for reasons outside your control?',transfer:'Was the account debited without the beneficiary receiving the transfer, for reasons outside your control?',papers:'Was it a home loan or other personal loan from a commercial bank, now fully repaid or settled?',card:'Did you request closure of a credit card with the issuer?',report:'Did you ask a lender or credit bureau to correct wrong credit information? Answer No for score or lending decisions alone, disputes under Section 18 of CICRA, or cases pending or decided by a court, consumer commission, tribunal or other forum.'}[type];
   let fields=q?select('eligible',q,tri,same?value(r.eligible):'unknown'):'';
   if(type==='papers')fields+=select('fault','Who caused the delay?',{unknown:'Reason unknown',bank:'Bank',other:'Outside bank control'},same?r.fault:'unknown')+select('lost','Were originals lost or damaged?',{'':'Choose one',no:'No',yes:'Yes'},same&&typeof r.lost==='boolean'?value(r.lost):'');
   const domestic={merchant:'Was this a domestic UPI transaction in India?',transfer:'Was this a domestic UPI transaction in India?',atm:'Was it an ATM in India, using an Indian account?',imps:'Was this a domestic IMPS transfer within India?'}[type];
@@ -488,10 +576,16 @@ function personalForm(r={},index=-1){
  $('#caseForm').addEventListener('change',sync);
 }
 function describe(text=''){
- const how=provider?'Your own model reads this, through the story-reader agent. Long numbers and email or UPI addresses are hidden before it is sent.':'A small language classifier on this device suggests the case type and date. With your own model in Agent settings, the model reads it instead.';
+ const how=provider?'Your own model reads this story. Masking can miss names, short IDs and other details. Your chosen provider receives the preview below when you select Read my story.':'A small language classifier on this device suggests the case type and date. With your own model in Agent settings, the model reads it instead.';
  open('Describe a delay',`<p>${how} Review every field before saving. Leave out personal or banking identifiers.</p>
  <form id="intakeForm"><label>What happened?<textarea rows="5" maxlength="1200" name="text" required placeholder="My UPI payment to a shop failed 9 days ago. I paid off my home loan 40 days ago and I’m waiting for the papers.">${safe(text)}</textarea></label>
+ ${provider?`<div class="preview"><strong>Text for ${safe(new URL(provider.baseUrl).hostname)}</strong><div id="outbound"></div></div>`:''}
  ${end(provider?'Read my story':'Review details',btn('Try an example','try','link'))}</form>`);
+ if(provider){
+  const field=$('#intakeForm textarea');
+  field.oninput=()=>{$('#outbound').textContent=redact(field.value)||'No text yet'};
+  field.oninput();
+ }
 }
 const NO_CASE='Try describing a failed UPI, IMPS or ATM transaction, card closure, report complaint or late loan documents, or enter dates by hand.';
 function review(cases,note){queue=cases;queueNote=note;personalForm(queue[0])}
@@ -501,7 +595,7 @@ async function readWithModel(text){
  const at=own.model+' at '+new URL(own.baseUrl).host;
  open('Reading your story',`<p>Your model, <strong>${safe(at)}</strong>, is reading it. Nothing is saved until you check each case.</p>${steps(btn('Cancel','close'))}`);
  log('Story sent to your model',at);
- const result=await readStory({text:redact(text),today:today(),provider:own,signal:stop.signal,onEvent:e=>e.type==='model'?log('AI call by '+e.agent,e.model+' at '+e.host):log('Tool used by '+e.agent,e.tool)}).catch(()=>({cases:[],error:'PROVIDER'}));
+ const result=await readStory({text,today:today(),provider:own,signal:stop.signal,onEvent:e=>e.type==='model'?log('AI call by '+e.agent,e.model+' at '+e.host):log('Tool used by '+e.agent,e.tool)}).catch(()=>({cases:[],error:'PROVIDER'}));
  if(stop.signal.aborted)return;
  reading=null;
  if(result.cases.length){
@@ -548,22 +642,31 @@ document.addEventListener('click',async e=>{
    try{await navigator.clipboard.writeText($('.bill-letter').textContent);trigger.textContent='Copied'}catch{toast('Select the letter and copy it with your device.')}
    break;
  case 'reset':provider=null;log('Default routing enabled','Own model removed from this tab');close();render();toast('Default routing enabled.');break;
- case 'personal':case 'demo':mode=action;flipped=false;render();break;
+ case 'personal':case 'demo':mode=action;flipped=false;render();
+   $('.toggle [aria-pressed=true]')?.focus();break;
  case 'activity':case 'overview':close();location.hash=action;break;
  case 'clear':activity=[];render();break;
- case 'detail':showDetail();break;
+ case 'breakdowns':{
+   const heading=$('#case-list');
+   heading?.focus({preventScroll:true});
+   heading?.scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'});
+   break;
+ }
+ case 'inspect':case 'detail':showDetail();break;
+ case 'print':window.print();break;
  case 'draft':showDraft();break;
  case 'copy':
    try{await navigator.clipboard.writeText($('#draft').value);trigger.textContent='Copied'}catch{$('#draft').select();$('#error').textContent='Copy the selected text using your device.'}
    break;
  case 'scenario':scenarioView();break;
+ case 'choose':queue=[];queueNote='';personalForm({type:trigger.dataset.type});break;
  case 'add':queue=[];queueNote='';personalForm();break;
  case 'edit':queue=[];queueNote='';personalForm(personal[selected],selected);break;
  case 'remove':
   open('Delete this case?',`<p>This removes the entry from the current tab.</p>${steps(btn('Keep case','detail'),btn('Delete case','delete','btn red'))}`);break;
- case 'delete':personal.splice(selected,1);close();log('Case removed','Local entry');render();break;
+ case 'delete':flipped=false;personal.splice(selected,1);close();log('Case removed','Local entry');render();focusCases();break;
  case 'describe':describe();break;
- case 'try':$('#intakeForm textarea').value='My UPI payment to a shop failed 9 days ago. I paid off my home loan 40 days ago and I’m waiting for the papers.';break;
+ case 'try':$('#intakeForm textarea').value='My UPI payment to a shop failed 9 days ago. I paid off my home loan 40 days ago and I’m waiting for the papers.';$('#intakeForm textarea').oninput?.();break;
  case 'escalate':escalationView();break;
  case 'settings':await routerReady;preferences();break;
  case 'tour':if(dialog.open)close();guide.start('demo',trigger);break;
@@ -576,9 +679,9 @@ document.addEventListener('click',async e=>{
  case 'estimate':
   open('About this estimate',`<p>Owed counts calendar days beyond each RBI deadline. The calculation ends on the resolution date or at the end of the displayed date. It deducts compensation already received.</p><p>Cases with missing evidence are excluded. No principal or purchase refunds are included.</p>${sample()?`<p>${report?'Only available fictional records contribute. LOAN-3001 assumes bank responsibility.':'Choose “Check what they owe me” to request the selected records.'}</p>`:''}<a class="link" href="#rules">Read the RBI rules</a>`);break;
  case 'privacy':
-  open('Privacy & data',`<p><strong>My cases.</strong> Your dates, drafts and local case descriptions stay in this browser tab and clear on reload. Enter no account numbers, PINs, passwords or real identifiers.</p>
+  open('Privacy & data',`<p><strong>My cases.</strong> Dates and drafts stay in this tab and clear on reload. Descriptions are processed locally by default. Enter no account numbers, PINs, passwords or real identifiers.</p>
  <p><strong>Demo cases.</strong> Owed asks for permission before loading each bank’s network. Each approved bank receives only its own fictional references. Like any website request, this can reveal connection information such as your IP address to the host.</p>
- <p><strong>Model choice.</strong> Local routing needs no key. A configured model receives instructions and short status messages, and, if you use Describe a delay, the words you type, with long numbers and email or UPI addresses hidden. The bank references and records travel separately. Your key goes directly to your chosen provider.</p>
+ <p><strong>Model choice.</strong> Local routing needs no key. A configured model receives instructions and short status messages, and, if you use Describe a delay, the words shown in the preview. Masking can miss details. Leave out private information. The bank references and records travel separately. Your key goes directly to your chosen provider.</p>
  <p>Owed is an independent educational tool, not part of the RBI or any bank. It works from the dates you enter and the sample records you allow, and it drafts letters for you to send.</p>${steps(btn('Agent settings','settings'),btn('Close','close','btn primary'))}`);break;
  }
 });
@@ -608,8 +711,8 @@ dialog.addEventListener('submit',e=>{
   calculate(r,today());
   if(edit>=0)personal[edit]=r;else personal.push(r);
   log(edit>=0?'Case updated':'Case added','Entered on this device');
-  queue.shift();render();
-  if(queue.length)personalForm(queue[0]);else{close();toast('Estimate updated.')}break;
+  queue.shift();flipped=false;render();
+  if(queue.length)personalForm(queue[0]);else{close();focusCases();toast('Estimate updated.')}break;
  }
  case 'intakeForm':{
   if(provider){readWithModel(d.text);break}
@@ -625,8 +728,10 @@ dialog.addEventListener('submit',e=>{
  case 'settingsForm':{
   let u;
   try{u=new URL(d.endpoint)}catch{}
-  if(!u||u.protocol!=='https:'||u.username||u.password||u.search||u.hash||[...Object.values(banks),fundingOrigin,location.origin].includes(u.origin)||!d.model.trim()||!d.key.trim()||d.key.trim()==='demo')throw new Error('Enter a separate HTTPS endpoint, model and valid key.');
-  provider={apiKey:d.key.trim(),baseUrl:u.href,model:d.model.trim()};
+  if(!u||fundingOrigin&&u.hostname.replace(/\.$/, '')===new URL(fundingOrigin).hostname)throw new Error('Enter a separate HTTPS endpoint, model and valid key.');
+  const candidate={apiKey:d.key.trim(),baseUrl:u.href,model:d.model.trim()};
+  routing(candidate);
+  provider=candidate;
   log('Own model enabled','For this tab only');
   close();render();toast('Custom model enabled for this tab.');break;
  }

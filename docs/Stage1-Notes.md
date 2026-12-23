@@ -31,7 +31,7 @@ All the file checks (M1 to M5, N1 to N12, F1) already passed on the desk, and th
 - Each of the three pages now shows the key field as soon as the settings dialog opens. The endpoint and the model name are already filled in (OpenAI and `gpt-5.4-mini`, since OpenAI switches `gpt-4o-mini` off on 14 January 2027), so typing only an OpenAI key is enough.
 - We added the optional marks the check reads: `data-agent-check="start"` on the button that starts the agent ("Check what they owe me" on the desk, "Run bank agent" on the banks), `data-agent-check="key"` on the key field and `data-agent-check="key-save"` on the save button.
 - The settings dialogs have a "Reset to default" button. This also removes the old select box.
-- The three copies of the organisers' runtime were updated to the newest version (15 December 2026). The only change is that a provider error no longer repeats the visitor's key. Every runtime file is still identical to the organisers' copy.
+- The three sites use the organisers’ runtime at commit `5aa9057` (15 December 2026), with normalized line endings and bundled licence files. This snapshot includes a change to avoid repeating a key in a provider error. The checker and the upstream runtime can change independently.
 
 The Stage 1 fix itself changed none of the agents, the permission cards, the private context or the calculator. Later changes from a security review and a rules check are listed in the [testing report](Testing-Report.md).
 
@@ -70,6 +70,10 @@ Then, from the project folder, with no other copy of `npm run dev` running. (In 
 npm.cmd run check:stage1
 ```
 
+On an IPv4-only machine, use `npm run check:stage1 -- --ipv4`. Bank Two then runs on http://localhost:8083/.
+
+To leave out the real model request even when a key is set, use `npm run check:stage1 -- --scripted-only`.
+
 The script starts the three sites, runs the organisers' check against each one, and prints a short summary. To also make the one real request, set a key in your own terminal first. Use a key with a low spending limit and never put it in a file or paste it into a chat:
 
 ```powershell
@@ -87,7 +91,6 @@ The sites ship with `llm_router` set to `browser://mock`. This is free, needs no
 
 We also tried the other setup, where the manifests point to a funded Worker that pays for a free model. The check then sends its one real request to the site's own router. In our trial no Worker was deployed: the manifests pointed at a made-up address, and the check could not finish. If the Worker is down, out of its free daily allowance or slow, the check cannot finish and the result is FAIL unless the person running it has an OpenAI key set. That would make the Worker a single point of failure for Stage One. So the Worker is optional and is not part of the submission.
 
-## What has not been checked yet
+## Before submitting
 
-- The one real model request with a real key.
-- The final version of the organisers' script. It was still changing on 16 December. Run it again just before submitting.
+- Run the organisers' latest script again just before submitting.

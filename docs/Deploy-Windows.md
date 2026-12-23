@@ -243,7 +243,7 @@ Bank Two:
 npx.cmd wrangler@4 pages deploy build\bank-two --project-name owed-bank-two --branch main --commit-dirty=true --commit-message "Owed bank two first deploy"
 ```
 
-Each upload prints a line that starts with `Success! Uploaded` and a number of files. It may add `(N already uploaded)`. The two numbers added together should be 65 for the desk and 61 for each bank. Wrangler does not count `_headers` as an uploaded file, so that is one less than the folder counts in Step 4 [https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/src/pages/validate.ts]. At the end it prints a line that starts with `Deployment complete! Take a peek over at` and a long address with random letters in front. That long address is for this one upload. The short address `<project>.pages.dev` is the site.
+Each upload prints a line that starts with `Success! Uploaded` and a number of files. It may add `(N already uploaded)`. Compare the total of both numbers against the current folder counts from Step 4. Each folder contains one `_headers` file that Wrangler handles separately. With the original 17 December counts this leaves 68 desk assets and 62 per bank. New assets can change these counts [https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/src/pages/validate.ts]. At the end it prints a line that starts with `Deployment complete! Take a peek over at` and a long address with random letters in front. That long address is for this one upload. The short address `<project>.pages.dev` is the site.
 
 If Wrangler asks `The project you specified does not exist ... Would you like to create it?`, you mistyped the project name. Answer `n`, then fix the name.
 
@@ -280,7 +280,7 @@ Open each of the three addresses in your browser. You should see the desk, Demo 
 1. Dot folders such as `.well-known`. Wrangler's code skips only `_worker.js`, `_redirects`, `_headers`, `_routes.json`, `functions`, `.DS_Store`, `node_modules`, `.git` and `.wrangler`. A folder whose name starts with a dot is not on that list, so it is uploaded [https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/src/pages/validate.ts]. That is code, not documentation. The Cloudflare documents say nothing about dot folders, and nothing about whether `_headers` rules apply to paths under `/.well-known/` [UNCONFIRMED, test after deploying]. Step 1 of the checklist tests both.
 2. The address `/bridge/action-bridge.html`. Cloudflare redirects `.html` pages to the same address without `.html` (for example `/contact.html` goes to `/contact`) [https://developers.cloudflare.com/pages/configuration/serving-pages/]. The documents do not give the status code of that redirect [UNCONFIRMED, test after deploying]. The other sites load the bridge page in a hidden frame, and a frame follows a redirect without any CORS rule. The organisers' own partner check follows the redirect and prints only a warning. The checklist tests this too.
 
-One more fact that changes how you test: these sites have no `404.html`. For a path that does not exist, Cloudflare then serves the home page `index.html` with a normal 200 answer instead of an error [https://developers.cloudflare.com/pages/configuration/serving-pages/]. So an answer of 200 alone does not prove that a file exists. The checklist also checks the kind of file that came back.
+Each site includes a top-level `404.html`. A deliberately missing path should return HTTP 404 [https://developers.cloudflare.com/pages/configuration/serving-pages/]. A fallback page or an incorrect MIME type can break discovery, so the checklist checks both the status and the content type.
 
 Now run the checks in `docs\Post-deploy-checklist.md`.
 
@@ -317,13 +317,13 @@ Do not edit the files in `owed`, `bank-one` or `bank-two`. They keep the planned
 npm.cmd test
 ```
 
-With the planned names every test passes (137 tests on 17 December 2026). If you changed the **desk** address, expect exactly **three** failures and the rest passing (134). If only a bank address changed, all tests pass. The three are:
+The 17 December snapshot had 137 passing tests with the planned names. For a different desk address, pay attention to these Worker tests.
 
 - Publisher-funded simulated streams execute the full private flow
 - The standard two-record sample fits a single Worker minute budget
 - A funded-model quota refusal does not fall back to invented records
 
-They test the optional Worker. The Worker checks the website address against the list in `proxy\config.mjs`, and `tests\agents.test.mjs` (lines 20 to 22) still sends the planned desk name. They do not test the three sites. Any other failure is a real problem. Stop and ask the team.
+They test the optional Worker. The Worker checks the website address against the list in `proxy\config.mjs`, and `tests\agents.test.mjs` (lines 20 to 22) still sends the planned desk name. Check these fixtures against the configured origin if a test fails. Resolve failures and rerun before proceeding.
 
 6. Deploy **all three** sites again (Step 7). Each site holds all three addresses, so a site whose name did not change still needs the new files.
 
@@ -404,7 +404,7 @@ npx.cmd wrangler@4 logout
 | `pages project create` refuses, on a new account | First 48 hours limit | Wait and try again [https://developers.cloudflare.com/pages/platform/limits/] |
 | The address has extra letters | The name was taken | Step 9 |
 | Deployment list says Preview | The branch is not the project's production branch | Step 8 |
-| The upload count is 2 lower than 65, 61, 61 | The `.well-known` folder was not uploaded | Check `build\<site>\.well-known`, then deploy again and run checklist Step 1 |
+| Two fewer uploads than the staged asset count excluding `_headers` | The `.well-known` folder may be missing | Check `build\<site>\.well-known`, then deploy again and run checklist Step 1 |
 | `Error: Pages only supports files up to 25 MiB` | A file is too big | Not expected here. The largest file is 1.5 MB [https://developers.cloudflare.com/pages/platform/limits/] |
 | Everything works in the browser but a script run from PowerShell gets `403` and the page says error 1010 | Cloudflare's Browser Integrity Check blocks some default tool names. You cannot turn it off for a Pages project | Send a descriptive User-Agent. See checklist Step 4 [https://developers.cloudflare.com/pages/platform/known-issues/] |
 

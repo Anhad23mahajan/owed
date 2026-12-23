@@ -8,6 +8,7 @@
   <meta name="description" content="Explore the fictional case records Demo Bank One shares with Owed.">
   <title>Account statement · Demo Bank One</title>
   <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="preload" href="./newsreader.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./bank.css">
   <script type="module" src="./bank-ui.js"></script>
 </head>
@@ -26,68 +27,84 @@
   </header>
   <main class="wrap">
     <section class="hero" aria-labelledby="statement">
-      <p class="kicker">Demo account</p>
+      <p class="kicker"><span><span class="phone-word">Fictional </span>demo account</span></p>
       <h1 id="statement">Account statement</h1>
-      <div class="byline"><strong id="customer"></strong><span>As of <time></time> IST</span></div>
+      <div class="byline"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg><strong id="customer"></strong><span>As of <time></time> IST</span></div>
     </section>
     <div class="toolbar">
       <h2 id="cases">Case records</h2>
       <label for="sample">Sample payment</label>
-      <select id="sample"></select>
+      <span class="picker"><select id="sample"></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
     </div>
+    <p id="unknown" role="alert" hidden>Unknown reference. Showing the default sample records.</p>
     <noscript>Enable JavaScript to show this fictional statement with current dates.</noscript>
     <section class="records" aria-labelledby="cases" aria-live="polite">
       <article aria-labelledby="title-0">
         <div class="heading">
           <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5h14v19L15.5 19 12 21.5 8.5 19 5 21.5ZM9 7h6m-6 4h6m-6 4h2"/></svg></span>
-          <h3 id="title-0"></h3>
+          <div class="record-id">
+            <h3 id="title-0"></h3>
+            <button type="button" class="copy" aria-describedby="copy-guide">
+              <code></code>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="8.5" y="8.5" width="12" height="12" rx="2"/>
+                <path d="M15.5 5V3.5h-12v12H5"/>
+              </svg>
+              <span class="feedback" aria-hidden="true"></span>
+            </button>
+          </div>
           <span class="badge"></span>
         </div>
-        <div class="ref-row">
-          <span>Reference</span>
-          <button type="button" class="copy">
-            <code></code>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="8.5" y="8.5" width="12" height="12" rx="2"/>
-              <path d="M15.5 5V3.5h-12v12H5"/>
-            </svg>
-          </button>
-        </div>
-        <dl></dl>
+        <dl class="timeline" aria-label="Case timeline"></dl>
+        <dl class="ledger" aria-label="Statement details"></dl>
       </article>
       <article aria-labelledby="title-1">
         <div class="heading">
           <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4.5" width="20" height="15" rx="2.5"/><path d="M2 9h20M6 15h4"/></svg></span>
-          <h3 id="title-1"></h3>
+          <div class="record-id">
+            <h3 id="title-1"></h3>
+            <button type="button" class="copy" aria-describedby="copy-guide">
+              <code></code>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="8.5" y="8.5" width="12" height="12" rx="2"/>
+                <path d="M15.5 5V3.5h-12v12H5"/>
+              </svg>
+              <span class="feedback" aria-hidden="true"></span>
+            </button>
+          </div>
           <span class="badge"></span>
         </div>
-        <div class="ref-row">
-          <span>Reference</span>
-          <button type="button" class="copy">
-            <code></code>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="8.5" y="8.5" width="12" height="12" rx="2"/>
-              <path d="M15.5 5V3.5h-12v12H5"/>
-            </svg>
-          </button>
-        </div>
-        <dl></dl>
+        <dl class="timeline" aria-label="Case timeline"></dl>
+        <dl class="ledger" aria-label="Statement details"></dl>
       </article>
     </section>
-    <p id="copied" role="status"></p>
-    <p class="note">All records are fictional. Copy a reference into Owed to check compensation.</p>
+    <p class="records-note">All records are fictional.</p>
+    <p id="copied" class="sr" role="status" aria-live="polite" aria-atomic="true"></p>
+    <details class="reference-help">
+      <summary>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.3"/></svg>
+        <span>How to use these references in Owed</span>
+        <svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <ol>
+        <li id="copy-guide">Select the reference under a case name to copy it.</li>
+        <li>Open Owed and choose <strong>Change scenario</strong>, then <strong>Choose references</strong>.</li>
+        <li>Paste the reference into the matching field and check the records. Only use these fictional examples.</li>
+      </ol>
+    </details>
     <section class="agent" aria-labelledby="agent-title">
       <span class="agent-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h8M5 8v8m14-8v8M8 19h8M5 5l14 14"/><circle cx="5" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="19" cy="19" r="3"/></svg></span>
       <div class="agent-copy">
         <h2 id="agent-title">Bank agent</h2>
-        <p>Verify both records in this browser. The agent can only read them.</p>
+        <p>Check both records in your browser with read-only access.</p>
         <p class="mode" id="mode">Checking model settings…</p>
       </div>
       <div class="actions">
-        <button type="button" id="settings" aria-haspopup="dialog">Model settings</button>
+        <button type="button" id="settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h5m4 0h7M4 17h8m4 0h4"/><circle cx="11" cy="7" r="2.5"/><circle cx="14" cy="17" r="2.5"/></svg>Model settings</button>
         <button type="button" id="run" class="primary" data-agent-check="start" disabled>Run bank agent
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
         </button>
+        <button type="button" id="stop" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>End check</button>
       </div>
       <div id="result" role="status" aria-live="polite" aria-atomic="true"></div>
     </section>
@@ -104,7 +121,7 @@
           </button>
         </div>
         <p id="default-description"></p>
-        <p>The default needs no key. You can run the same agent on your own model instead.</p>
+        <p>The default works without a key. To switch, enter a trusted provider’s details.</p>
         <fieldset id="credentials">
           <legend>Use your own model (optional)</legend>
           <label for="router">HTTPS base URL</label>
@@ -112,11 +129,10 @@
           <label for="model">Model with tool calling</label>
           <input id="model" type="text" value="gpt-5.4-mini" required autocomplete="off">
           <label for="key">API key</label>
-          <input id="key" type="password" required autocomplete="off" spellcheck="false" autocapitalize="off" data-agent-check="key">
-          <p>Your provider receives the key directly and may charge for usage. Use a trusted provider that allows browser requests.</p>
+          <input id="key" type="password" required autocomplete="off" spellcheck="false" autocapitalize="off" data-agent-check="key" aria-describedby="key-note">
+          <p id="key-note">Your provider receives the key directly and may charge for usage. Choose one that allows browser requests.</p>
         </fieldset>
-        <p>The provider can see generic requests and lookup receipts. References and records stay out of the prompts.</p>
-        <p>Settings last until you reload or leave this page.</p>
+        <p>The provider sees generic requests and lookup receipts. References and records stay out of prompts. Leaving or reloading clears your settings.</p>
         <p id="error" role="alert"></p>
         <div class="actions">
           <button type="button" id="use-default">Reset to default</button>

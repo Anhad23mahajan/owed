@@ -11,13 +11,13 @@ There are three independent websites. A fourth service optionally pays for model
 5. The desk checks the returned private record's field count, types and dates. Only a valid record accepted by the runtime is counted. Public receipts contain a short status. An incomplete review uses only already accepted reads. A denial, unknown reference, invalid date or unavailable site cannot create a balance.
 6. `calculate_owed` passes the accepted evidence to the local calculator. Owed counts calendar days after the deadline, stops on resolution or the displayed date in India, and subtracts compensation already received, with a minimum of zero. Principal and refunds are excluded. The model cannot supply a number for the estimate.
 7. The breakdown shows the local reason and next step. Nothing a model says is shown on the page. The optional `draft_complaint` action prepares letters locally when requested. Later drafts can also be generated directly from a breakdown, without new bank calls. Visitors can edit and copy them. No submission or other external write occurs.
-8. A check can be stopped. What the visitor already allowed and received stays; nothing more is asked. Going back in the browser while a permission card is open also stops the check.
+8. A check can be stopped. The visitor keeps any results already confirmed before cancellation. Owed stops asking for more permissions. Going back in the browser while a permission card is open also stops the check.
 
 A real model can answer in words or call the wrong tool. Each round offers one legal step, and the page makes that call itself if the model does not.
 
 ## Reading a story
 
-With the visitor's own model, **Describe a delay** under My cases goes to the `story_reader` agent. The page makes the front agent's hand-over call itself, so one model call is made. The model sees the visitor's words, with long numbers, ID numbers and email or UPI addresses hidden, and can only call `suggest_cases` with case types and dates. The page drops anything else, and the visitor checks every field before saving. No bank is contacted. Without a model, a small classifier on the device suggests the cases.
+With the visitor's own model, **Describe a delay** under My cases goes to the `story_reader` agent. The page makes the front agent's hand-over call itself, so one model call is made. The model receives the submitted text after Owed masks some common identifiers. Masking can miss private details, so use fictional examples. The model can only call `suggest_cases` with case types and dates. The page drops anything else, and the visitor checks every field before saving. No bank is contacted. Without a model, a small classifier on the device suggests the cases.
 
 ## Network contract
 

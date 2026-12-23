@@ -1,6 +1,6 @@
 # Owed: text to paste into the Devpost form
 
-Everything marked {{LIKE_THIS}} or [TBD: ...] needs a recording, a decision or a test before you paste it. The full list is at the end of this file.
+Replace {{VIDEO_URL}} with the recording before pasting.
 
 ## Project name
 
@@ -14,27 +14,27 @@ Owed
 
 ## Short description
 
-Owed is an open agentic website that estimates the compensation a bank in India may owe you under Reserve Bank of India rules when it is late. Two demo bank websites share fictional records only after you say yes, your own dates work too, and plain code, not the AI, counts the days and the rupees.
+Owed is an open agentic website that estimates the compensation a bank in India may owe you under Reserve Bank of India rules when it is late. Two demo bank websites share fictional records only after you say yes, your own dates work too, and plain JavaScript counts the days and the rupees.
 
 ## About the project
 
 ### Inspiration
 
-When a bank in India is late, the Reserve Bank of India (RBI) often requires it to pay the customer for each day of delay. This covers failed UPI, IMPS and ATM transactions, credit cards that are not closed, slow credit report corrections and late loan property papers. Each case has its own deadline and daily amount, so a customer has to find the rule, count the days and chase each company separately.
+Reserve Bank of India (RBI) rules can require compensation for each day beyond a deadline when a case qualifies. This covers failed UPI, IMPS and ATM transactions, credit cards that are not closed, slow credit report corrections and late loan property papers. Each case has its own deadline and daily amount, so a customer has to find the rule, count the days and chase each company separately.
 
-Take an ATM that debits your account and gives no cash. The bank has five days to put the money back. If it takes twelve, it owes you 700 rupees on top, 100 for each day after the fifth.
+Take a qualifying domestic ATM withdrawal that debits your account and gives no cash. The bank has five days to put the money back. An unresolved delay of twelve days gives an estimate of 700 rupees, 100 for each day after the fifth, before deducting any compensation already received.
 
-We wanted one place that does the counting and shows the source. Every company holds its own records, so Owed asks each bank directly, and only when the visitor agrees.
+We wanted one place that does the counting and shows the source. In the demo each bank holds its own records. Owed requests a record only with the visitor’s permission.
 
 ### What it does
 
-Your bank charges you for being late. Owed draws up the bill for its delays. A visitor clicks "Check what they owe me" on the Owed desk, and each delay prints as a line on a bill to "YOUR BANK", with letters ready to send written on its back. The sample has two fictional cases. One is a failed shop payment of 1,200 rupees from nine days ago. The other is a home loan repaid 40 days ago whose papers have not come back.
+Owed draws up a bill for bank delays. A visitor clicks "Check what they owe me" on the desk. The bill lists the results and flips over to show draft letters for outstanding estimates. Demo letters are fictional examples. The sample has two fictional cases. One is a failed shop payment of 1,200 rupees from nine days ago. The other is a home loan repaid 40 days ago whose papers have not come back.
 
 Owed shows a card asking permission to contact Demo Bank One, then another for Demo Bank Two. Each bank is a separate website on its own address. Its agent reads its own record and hands it back as private context. That means information passes between the sites without the AI model ever seeing it.
 
-Plain JavaScript code, not the AI, then works out the amounts. The payment was four days past its five-day limit, so four days at 100 rupees gives 400 rupees. The loan papers were ten days past their 30-day limit, so ten days at 5,000 rupees gives 50,000 rupees. The total is 50,400 rupees. "View breakdown" shows the deadline, the daily rate, the RBI source and the next step. The loan example assumes the bank caused the delay, and the page says so.
+Plain JavaScript works out the amounts. The payment was four days past its five-day limit, so four days at 100 rupees gives 400 rupees. The loan papers were ten days past their 30-day limit, so ten days at 5,000 rupees gives 50,000 rupees. The total is 50,400 rupees. "View breakdown" shows the deadline, the daily rate, the RBI source and the next step. The loan example assumes the bank caused the delay, and the page says so.
 
-"Change scenario" loads other examples, and a guided tour explains each screen. "My cases" takes a visitor's own dates, including ATM and IMPS failures, and draws their own bill with a letter for each case. With their own model, "Describe a delay" hands their words to a story-reader agent that suggests the cases, and the visitor checks every field before anything is saved. A check can be stopped at any time, and the Activity page lists each agent step. The desk drafts the letters, and you read, edit and send them yourself. The amounts are estimates from RBI rules, meant as guidance and not legal advice.
+"Change scenario" loads other examples, and a guided tour explains each screen. "My cases" takes a visitor's own dates, including ATM and IMPS failures, and draws their own bill with a draft for each outstanding estimate. With their own model, "Describe a delay" hands their words to a story-reader agent that suggests the cases, and the visitor checks every field before anything is saved. A check can be stopped at any time, and the Activity page lists each agent step. The desk prepares drafts for review. Nothing is filed or sent automatically. The amounts are estimates from RBI rules, meant as guidance and not legal advice.
 
 ### How we built it
 
@@ -42,21 +42,21 @@ Owed is three static websites in plain HTML, CSS and JavaScript, with no framewo
 
 All three use the organisers' open source browser runtime (Apache 2.0), which runs the agents inside the visitor's tab. Each site publishes a manifest and an agent network file, built from a HOCON source with the organisers' build tool. The desk's front agent loads the selection, asks each bank after its card is allowed, then calculates. A fourth agent, the story reader, turns a visitor's description into suggested cases through a site tool whose input the page checks. Each bank's bridge page answers read-only calls from the Owed desk and from no other address.
 
-For a bank check the model receives only a fixed request, the names of its helpers and short status receipts, and nothing it says is shown. The desk counts a returned record only after checking its fields, types and dates.
+During a bank check the model receives instructions, tool descriptions, a fixed request and short status receipts. Bank records travel separately as private context. The desk counts a returned record only after checking its fields, types and dates.
 
 The calculator is one file, owed/rules.js. It uses calendar dates in India and whole rupees, and says "needs review" when a fact is missing.
 
-Out of the box the agents follow a built-in script in the browser, so there is no account and no key to set up. The permission cards, bank requests, record reads and calculation all run for real, and only the choice of the next tool is scripted. A visitor can paste an OpenAI-compatible key in the settings and a real model makes that choice instead. We wrote more than 130 automated tests, including 27 dated cases.
+Out of the box the agents follow a built-in script in the browser, so there is no account and no key to set up. The permission cards, bank requests, record reads and calculations all run in the browser. A visitor can choose a compatible model in settings. The desk offers one permitted step at a time. The story reader can use that model to suggest case types and dates for the visitor to review. Our automated tests include a separate table of dated examples.
 
 ### How Owed follows the open agentic web specification
 
-Owed follows the organisers' minimum viable specification, tenet by tenet.
+The desk and the two demo banks implement the following parts of the organisers’ minimum viable specification.
 
 - **A common description of the agents (section 2).** Each site's agents are described in a JSON network file, built from a human-readable HOCON source with the organisers' build tool. The file lists the agents, their instructions and the tools they can call, and it names the private fields that may travel between sites.
-- **Browser execution and site composition (section 3).** The agents run inside the visitor's tab on the organisers' open source runtime, with no server code. Each site publishes the minimum public files over HTTPS with CORS: `agent-manifest.json`, its network file, `links.json`, `agent-mcp.json` and the `.well-known/nsdeploy` files. The desk lists the two banks by their network addresses and loads a bank's agent only after the visitor allows it. Each bank's bridge page answers read-only calls from the Owed desk's address only.
-- **Pluggable inference (section 4).** The visitor chooses the model. Out of the box a built-in script needs no key, and with their own key a real model runs the same agents. The key stays in the tab and goes only to the provider they chose, so the site host pays for no model calls.
+- **Browser execution and site composition (section 3).** The agents run inside the visitor's tab on the organisers' open source runtime, with no server code. Each site publishes the specification's public files (`agent-manifest.json`, its network file and `links.json`) over HTTPS with CORS, plus the optional discovery files `agent-mcp.json` and `.well-known/nsdeploy`. The desk lists the two banks by their network addresses and loads a bank's agent only after the visitor allows it. Each bank's bridge page answers read-only calls from the Owed desk's address only.
+- **Pluggable inference (section 4).** The visitor chooses the model. Out of the box a built-in script needs no key, and with their own key a real model runs the same agents. The tab holds the key in memory and sends it to the selected provider for model calls. That provider may charge for requests.
 - **Security and privacy (section 5).** A record travels between sites as private context and stays out of the model's prompt. The desk counts a returned record only after checking its fields, types and dates.
-- **Checked (section 6).** On 17 December 2026 all three live sites passed the organisers' Stage 1 conformance check.
+- **Checked (section 6).** `npm run check:stage1` runs the organisers' Stage 1 conformance check against all three sites.
 
 ### Challenges we ran into
 
@@ -68,7 +68,7 @@ The rules have many small details, so we put them in code. Card closure counts w
 
 ### Accomplishments we are proud of
 
-All three sites pass the organisers' Stage 1 conformance check. Three websites on three addresses work together in one browser tab, on the scripted model or on a visitor's real one. If a visitor declines one bank, the other result still counts, and a browser test checks that Demo Bank Two gets no request until its card is allowed. Every rupee comes from code, and tests check the last allowed day and the first late day for UPI payments and loan papers.
+Three websites on three addresses work together in one browser tab, on the scripted model or on a visitor's real one. If a visitor declines one bank, the other result still counts, and a browser test checks that Demo Bank Two gets no request until its card is allowed. Every rupee comes from code, and tests check the last allowed day and the first late day for UPI payments and loan papers.
 
 ### What we learned
 
@@ -103,30 +103,31 @@ The sites themselves use plain JavaScript modules, HTML, CSS and SVG, with the o
 You do not need an account or a key. Use current desktop Chrome or Edge. The sample dates move with today's date in India, so the sample total is the same every day.
 
 1. Open https://owed-desk.pages.dev.
-2. Click "Check what they owe me" in the blue banner.
+2. Click "Check what they owe me".
 3. A card called "Allow Demo Bank One?" appears. It shows that bank's own web address and the one reference it will receive. Click "Allow once".
 4. A second card called "Allow Demo Bank Two?" appears. Click "Allow once" again. To see a refusal instead, click "Decline" on either card. The other bank's result still counts.
-5. After a few seconds the bill gets its red "OWED" stamp and the banner shows ₹50,400. That is ₹400 for the "UPI merchant payment" card and ₹50,000 for the "Property documents" card.
+5. With both permissions granted, the bill shows an estimated ₹50,400. That is ₹400 for the "UPI merchant payment" card and ₹50,000 for the "Property documents" card.
 6. Click "View breakdown" on "Property documents". Read the deadline, the late days, the daily rate and the "Next step". "View RBI rule" opens the RBI document in a new tab.
 
-Steps 1 to 6 take about two minutes. The steps below are optional.
+Allow about two minutes for steps 1 to 6. The steps below are optional.
 
 7. Close the box, click "Change scenario", choose "All four cases", tick "Prepare a private draft for each eligible result" and click "Check records". Allow both banks. Open a breakdown and click "Review draft" to see a letter that is marked as a fictional example. It is never sent. The card closure line follows the calendar, so its amount changes from day to day.
 8. Open https://owed-bank-one.pages.dev in another tab. It is a separate website. Click "Run bank agent" to let that bank's own agent check its own two records.
-9. To try your own model, click the gear icon at the top right ("Agent settings"). Under "Use your own model (optional)", enter an HTTPS base URL, a model name and your own key, then click "Save key and use my model". Use a restricted key with a spending limit. The key stays in the tab until you reload, and it goes only to the provider you chose.
-10. With your own model on, click "My cases", then "Describe a delay", type something like "The ATM took my money 12 days ago and gave me no cash" and click "Read my story". On the suggested case answer "Yes" to both questions, choose "Still unresolved" and "None", then click "Save case". Your bill shows 700 rupees, with a letter on the back. Without a model, the same box uses a small reader on your device.
+9. Back on the Owed desk, open "Agent settings" to try your own model. Under "Use your own model (optional)", enter an HTTPS base URL, a model name and your own key, then click "Save key and use my model". Use a restricted key with a spending limit. The tab holds the key in memory until you reload or reset the model. Your chosen provider receives the key for model requests. Use fictional details only.
+10. With your own model on, click "My cases", then "Describe a delay", type something like "The ATM took my money 12 days ago and gave me no cash" and click "Read my story". Check the suggested ATM case and date. For this fictional qualifying domestic withdrawal, answer "Yes" to both questions, choose "Still unresolved" and "None", then click "Save case". Your bill shows 700 rupees, with a letter on the back. Without a model, the same box uses a small reader on your device.
 11. For a guided tour, click "How to use" and then "Start guided tour".
 
 ## Good to know
 
-- The two banks, the customer and every record are made-up sample data, so you can try every step safely.
-- Owed works straight away with its built-in script and no key. With your own key a real model runs the same agents. On 17 December 2026 we ran a bank check and "Describe a delay" with one real model on the live desk, and both worked.
+- The demo banks, customer and records are fictional. Use the default mode to try the demo without a key.
+- Owed works straight away with its built-in script and no key. With your own key a real model runs the same agents.
 - We checked the rules against RBI documents between 12 and 17 December 2026, and each breakdown links to its RBI source.
-- On 17 December 2026 all three live sites passed the organisers' Stage 1 check. Our automated browser checks use Chromium, including phone-sized windows, and we have also tried it by hand on a real phone and in Edge, where it worked.
-- Your cases stay in your browser tab. Like any website, a bank page you allow can see your IP address when it loads.
+- Our automated browser checks use Chromium, including phone-sized windows.
+- Manual case entries stay in the tab. With a model enabled, your chosen provider receives the description submitted through "Describe a delay" after Owed attempts to mask common identifiers. Check the preview and leave private details out. A bank page can see your IP address when it loads.
+
 ## Third-party material
 
-Owed uses the organisers' open source browser runtime from the Open Agentic Web repository (Apache License 2.0) and the Inter font by The Inter Project Authors (SIL Open Font License 1.1). It links to public RBI documents and describes their rules in our own words. Nothing else from outside is used.
+Owed uses the organisers' open source browser runtime from the Open Agentic Web repository (Apache License 2.0) and the Inter and Newsreader fonts by their respective project authors (SIL Open Font License 1.1). It links to public RBI documents and describes their rules in our own words.
 
 ## Notes for the person submitting (not for pasting)
 

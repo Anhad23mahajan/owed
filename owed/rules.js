@@ -66,6 +66,12 @@ function cardDeadline(record, start, stop) {
   return due;
 }
 
+// The receipt uses this same net value at each step of the count-up.
+// All amounts are already validated whole rupees.
+export function remainingCompensation(days, rate, paid = 0) {
+  return Math.max(0, days * rate - paid);
+}
+
 /**
  * Estimate delay compensation for one reviewed record, through the end of asOf.
  * resolved is the reversal or late credit, return, closure, or date the corrected
@@ -77,7 +83,7 @@ export function calculate(record, asOf) {
   checkObject(record);
   const {
     id, type, date, resolved, paid, fault, lost, eligible, payee = "unknown",
-    domestic = true, resolutionKnown = true, compensationKnown = true
+    domestic = null, resolutionKnown = true, compensationKnown = true
   } = record;
   check(typeof id === "string" && id.trim().length > 0, "Record ID required.");
   check(typeof type === "string" && Object.hasOwn(RULES, type), "Unsupported case type.");
@@ -145,7 +151,9 @@ export function calculate(record, asOf) {
     return excluded("The seven working days start only when the card dues are paid.", "Ask for a balance statement and keep proof of clearance.");
   }
   if (upi && domestic === null) {
-    return uncertain("The payment location is unconfirmed.", "Confirm that both parties were in India.");
+    return uncertain("The payment location is unconfirmed.", type === "atm"
+      ? "Confirm the ATM was in India and the account was Indian."
+      : "Confirm that both parties were in India.");
   }
   if (!resolutionKnown || !compensationKnown) {
     const evidence = [];
@@ -161,7 +169,7 @@ export function calculate(record, asOf) {
       atm: "Confirm the debit and that the ATM did not give you the cash.",
       imps: "Confirm the debit and check when the beneficiary was credited or the money reversed.",
       card: "Confirm the closure request and when the card balance was cleared.",
-      report: "Confirm a credit information correction request. A score disagreement alone is insufficient."
+      report: "Confirm a request to correct credit information. Check the exclusions in paragraph 35(12), including disputes pending or decided in another forum."
     }[type];
     return uncertain("Eligibility needs evidence.", next);
   }
@@ -178,7 +186,7 @@ export function calculate(record, asOf) {
     return uncertain("The compensation recipient is unconfirmed.", "Ask whether the delay was in initiation or beneficiary credit.");
   }
 
-  const outstanding = Math.max(0, gross - paid);
+  const outstanding = remainingCompensation(daysLate, rate, paid);
   if (!outstanding) {
     return outcome("paid", 0, "Recorded compensation covers the delay so far.",
       resolved === null ? "Check again if the delay continues." : "Keep proof of the compensation credit.");

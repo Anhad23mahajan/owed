@@ -1,8 +1,8 @@
 # Owed demo video script (at most 1 minute 50 seconds)
 
-Two people speak, Anhad and Pratham, each in their own voice. There is no music. The picture is a screen recording of a browser. The spoken text is 184 words, which is under the limit of 260. At a calm pace of about two and a quarter words a second it takes about 82 seconds to say, and the whole video should run about 1 minute 45 seconds. The hard limit is 1 minute 50 seconds, so the video stays safely under the two-minute rule.
+Two people speak, Anhad and Pratham, each in their own voice. There is no music. The picture is a screen recording of a browser. The spoken text is 178 words, below our target of 260. At a calm pace of about two and a quarter words a second it takes about 79 seconds to say, and the whole video should run about 1 minute 45 seconds. The hard limit is 1 minute 50 seconds, so the video stays safely under the two-minute rule.
 
-The times below are a plan, not a promise. Record the screen first, then record each person's lines while watching the screen video, and fit them together in the editor. Rehearse with a stopwatch. The waits for the model and the case form can be sped up in the editor.
+The timings below are rehearsal targets. Record the screen first, then record each person's lines while watching the screen video, and fit them together in the editor. Rehearse with a stopwatch. The waits for the checks, the model and the case form can be sped up in the editor.
 
 The three live addresses are already filled in. Record on them, not on localhost, so the address bar shows the real domains.
 
@@ -10,33 +10,33 @@ The three live addresses are already filled in. Record on them, not on localhost
 
 | Time | What is on screen | Exactly what to click | Who speaks | The words spoken |
 | --- | --- | --- | --- | --- |
-| 0:00 | The Owed desk at https://owed-desk.pages.dev. The headline says "Your bank charges you for being late. Now here is their bill." Under the blue banner, a teal card (Demo Bank One) and a violet card (Demo Bank Two) stand on each side of an empty paper bill to "YOUR BANK". | Nothing. Keep the pointer still near the "Check what they owe me" button. | Anhad | "I'm Anhad." |
+| 0:00 | The Owed desk at https://owed-desk.pages.dev. Show the two fictional banks, the main check button and the pending bill. | Nothing. Keep the pointer still near the "Check what they owe me" button. | Anhad | "I'm Anhad." |
 | 0:01 | Same. | Nothing. | Pratham | "And I'm Pratham." |
-| 0:03 | Same. | Nothing. | Anhad | "When an Indian bank is late, Reserve Bank rules can make it pay you for every day. Owed adds that up." |
+| 0:03 | Same. | Nothing. | Anhad | "For some delays in India, Reserve Bank rules require compensation for each day past a deadline. Owed adds that up." |
 | 0:12 | Same. | Move the pointer slowly over the two bank cards. | Pratham | "The two banks and their records are made-up samples." |
-| 0:16 | The page moves down to the bill. The teal bank card shakes ("Knock knock"), then a card titled "Allow Demo Bank One?" opens with the bank's own address and "PAY-1001". | Click "Check what they owe me". Wait for the card. | Anhad | "Owed asks before it contacts each bank." |
-| 0:21 | A sealed slip flies to the bill. "Your UPI refund is late" counts up to ₹400. The violet bank knocks and "Allow Demo Bank Two?" opens. | Click "Allow once". Wait for the second card. | Pratham | "You can say yes or no to each one." |
-| 0:26 | The second slip flies over, "Your home papers are late" counts up to ₹50,000, the total reaches ₹50,400 and the red OWED stamp lands. | Click "Allow once". Do not click again until the stamp lands. | Pratham | "Each bank's own agent reads its record as private context that the AI model never sees." |
-| 0:36 | The finished bill. | Point at the two lines, then the total. | Anhad | "Fifty thousand four hundred rupees. Plain code, not the AI, does the maths." |
-| 0:43 | The bill turns over and shows one letter for each bank. | Click "Turn over: my letter". Wait two seconds, then click "Turn back to the bill". | Pratham | "Your letters are already written on the back." |
-| 0:48 | "Agent settings" opens. The key field shows dots. | Click the gear. Paste your own key and click "Save key and use my model". Blur the address, model and key fields in the editor. | Anhad | "Now a case of my own. I add my own model key, which stays in this tab." |
+| 0:16 | A card titled "Allow Demo Bank One?" opens with the bank’s address and PAY-1001. | Click "Check what they owe me". Wait for the card. | Anhad | "Owed asks before it contacts each bank." |
+| 0:21 | The payment estimate reaches ₹400 and the second permission card appears. | Click "Allow once". Wait for the second card. | Pratham | "You can say yes or no to each one." |
+| 0:26 | The property document estimate reaches ₹50,000 and the total reaches ₹50,400. | Click "Allow once". Wait for the total. | Pratham | "Each bank's own agent reads its record as private context that the AI model never sees." |
+| 0:36 | The finished bill. | Point at the two lines, then the total. | Anhad | "Fifty thousand four hundred rupees. Plain JavaScript does the maths." |
+| 0:43 | The bill turns over and shows one letter for each bank. | Click "View sample letters". Wait two seconds, then click "Back to bill". | Pratham | "These fictional letters are examples to review." |
+| 0:48 | "Agent settings" opens. The key field shows dots. | Click "Agent settings" (the gear). Paste your own key and click "Save key and use my model". Blur the address, model and key fields in the editor. | Anhad | "Now a case of my own. I add my own model key, which stays in this tab." |
 | 0:56 | "My cases", then "Describe a delay" with the story already typed, then "Reading your story". | Click "My cases", then "Describe a delay". Paste: "The ATM took my money 12 days ago and gave me no cash." Click "Read my story". Blur the model name on the reading card. | Pratham | "An agent reads the story and suggests the case. We check every field before saving." |
 | 1:08 | The review form: "ATM cash not given" with the date filled in. | Choose Yes, Yes, "Still unresolved" and "None", then "Save case". | Anhad | "Nothing is saved until we confirm it." |
-| 1:16 | The bill shows "Your ATM money is late", ₹700. | Point at the line, then "Turn over: my letter". | Anhad | "Seven hundred rupees so far, with the letter ready to send." |
+| 1:16 | The bill shows a ₹700 estimate for the ATM delay. | Point at the line, then "View draft letter". | Anhad | "Seven hundred rupees so far, with a draft to review." |
 | 1:23 | The Activity page. | Click "Activity" and scroll slowly. Blur the model name and address. | Pratham | "The Activity page lists each agent step and each permission." |
 | 1:29 | The second tab: Demo Bank One, its own address and "Bank agent" box. | Click the second tab and then "Run bank agent". Wait for "Verified both records". | Pratham | "This is Demo Bank One on its own address, with its own agent." |
 | 1:37 | End card: "Owed desk https://owed-desk.pages.dev", "Demo Bank One https://owed-bank-one.pages.dev", "Demo Bank Two https://owed-bank-two.pages.dev" and "All banks and records are sample data." No logos. | Cut to the end card made in the editor. | Anhad | "Every bank and record here is sample data, and the amounts are estimates for guidance." |
 | 1:43 | End card stays on screen until about 1:47. | Nothing. | Pratham | "Try Owed at these three addresses. Thank you." |
 
-The spoken words add up to 184.
+The spoken words add up to 178.
 
 ## If you run over 1 minute 50 seconds
 
-Cut in this order. First, shorten the end card hold. Second, speed up the model wait and the form filling. Third, drop the Activity part. Do not cut the lines that say the banks and records are sample data or that the amounts are estimates.
+Cut in this order. First, shorten the end card hold. Second, speed up the model wait, the checks and the form filling. Third, drop the Activity part. Do not cut the lines that say the banks and records are sample data or that the amounts are estimates.
 
 ## Before you record
 
-- Make your own model key first, with a low spending limit. Test "Describe a delay" with it once before recording.
+- Make your own model key first, with a low spending limit. Test "Describe a delay" with it once before recording. Never show a key or personal data.
 - Use the live addresses. Open all three once and check that each loads and that the desk total is ₹50,400. If it shows any other total, stop and find out why before recording. The sample dates move with today's date in India, so the sample total is the same every day.
 - Use a new browser profile of Chrome or Edge. It has no extensions, no saved passwords, no signed-in account and no bookmarks bar (press Ctrl, Shift and B to hide it).
 - Make the browser window 1280 by 720 pixels at 100 percent zoom.

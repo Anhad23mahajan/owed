@@ -12,3 +12,6 @@ build/
 agent-trace*.json
 .DS_Store
 Thumbs.db
+
+# Written by the browser check scripts
+screenshots/studio/

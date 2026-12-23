@@ -1,4 +1,4 @@
-// npm run check:stage1 [-- --funded] [-- --chrome <path>] [-- --only owed|bank-one|bank-two]
+// npm run check:stage1 [-- --scripted-only] [-- --ipv4] [-- --funded] [-- --chrome <path>] [-- --only owed|bank-one|bank-two]
 //
 // Runs the organisers' Stage 1 conformance check (conformance/check_site.mjs in
 // the official agentic-web repository) against the three local sites and prints
@@ -30,7 +30,7 @@ const option = name => {
   const at = args.indexOf(name);
   return at === -1 ? undefined : args[at + 1];
 };
-const known = ['--funded', '--chrome', '--only', '--ipv4'];
+const known = ['--funded', '--chrome', '--only', '--ipv4', '--scripted-only'];
 for (const [i, arg] of args.entries()) {
   if (arg.startsWith('--') && !known.includes(arg)) fail('Unknown option ' + arg);
   if (['--chrome', '--only'].includes(args[i - 1]) && arg.startsWith('--')) fail('Missing value for ' + args[i - 1]);
@@ -70,15 +70,15 @@ async function findChrome() {
   return undefined;
 }
 
-async function serveFunded() {
+async function serveFunded(ipv4) {
   // .invalid is reserved and can never belong to anyone.
   const router = 'https://owed-proxy.stage1-test.invalid/v1';
-  const origins = ['http://127.0.0.1:9080', 'http://localhost:9081', 'http://[::1]:9083'];
+  const origins = ['http://127.0.0.1:9080', 'http://localhost:9081', ipv4 ? 'http://localhost:9083' : 'http://[::1]:9083'];
   const config = { origins, proxy: router, local: true };
   const servers = [];
   for (const [index, site] of SITES.entries()) {
     const url = new URL(origins[index]);
-    const hosts = url.hostname === 'localhost' ? ['127.0.0.1', '::1'] : [url.hostname.replace(/[\[\]]/g, '')];
+    const hosts = url.hostname === 'localhost' ? (ipv4 ? ['127.0.0.1'] : ['127.0.0.1', '::1']) : [url.hostname.replace(/[\[\]]/g, '')];
     const handler = await handlerFor(site, config);
     for (const host of hosts) {
       const server = createServer(handler);
@@ -100,6 +100,7 @@ async function serveFunded() {
 
 function run(checker, origin, chrome) {
   const options = [join(checker, 'check_site.mjs'), origin + '/', '--local-site'];
+  if (flag('--scripted-only')) options.push('--scripted-only');
   if (chrome) options.push('--chrome', chrome);
   return new Promise(done => {
     const child = spawn(process.execPath, options, { cwd: dirname(checker), stdio: ['ignore', 'pipe', 'pipe'] });
@@ -132,7 +133,7 @@ const checker = await findChecker();
 const chrome = await findChrome();
 let servers;
 try {
-  servers = flag('--funded') ? await serveFunded() : await start({ ipv4: flag('--ipv4') });
+  servers = flag('--funded') ? await serveFunded(flag('--ipv4')) : await start({ ipv4: flag('--ipv4') });
 } catch (error) {
   console.error(error.message);
   if (error.code === 'EADDRINUSE') console.error('Stop the running servers first (for example the terminal running npm run dev).');
@@ -141,6 +142,7 @@ try {
 console.log('Stage 1 checker: ' + checker);
 console.log('Chrome: ' + (chrome ?? '(let the checker look for it)'));
 console.log(flag('--funded') ? 'Setup: funded-manifest test (not the one we submit)' : 'Setup: browser://mock default with the key field (the one we submit)');
+if (flag('--scripted-only')) console.log('Local scripted checks only. This skips live provider verification.');
 let allPass = true;
 try {
   for (const [index, site] of SITES.entries()) {
@@ -152,5 +154,5 @@ try {
 } finally {
   servers.close();
 }
-console.log('\n' + (allPass ? 'All checked sites PASS Stage 1.' : 'At least one site did not PASS. See the lines above.'));
+console.log('\n' + (allPass ? (flag('--scripted-only') ? 'All checked sites passed scripted checks. Live provider verification was skipped.' : 'All checked sites PASS Stage 1.') : 'At least one site did not PASS. See the lines above.'));
 process.exitCode = allPass ? 0 : 1;

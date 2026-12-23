@@ -13,7 +13,7 @@ const rows = [[
 ]];
 
 function check(name, type, date, due, late, status, outstanding, options = {}) {
-  const payment = type === "merchant" || type === "transfer";
+  const payment = ["merchant", "transfer", "atm", "imps"].includes(type);
   const record = {
     id: `TEST-${rows.length}`, type, date, resolved: null, paid: 0, eligible: true,
     ...(payment && { domestic: true }),
@@ -45,6 +45,11 @@ check("Compensation paid in full", "merchant", "2026-12-11", "2026-12-16", 4, "p
 check("Successful purchase refund", "merchant", "2026-12-11", "2026-12-16", 4, "ineligible", 0, { eligible: false });
 check("Cross-border payment", "merchant", "2026-12-11", "2026-12-16", 4, "ineligible", 0, { domestic: false });
 check("Unknown locations", "merchant", "2026-12-11", "2026-12-16", 4, "uncertain", null, { domestic: null });
+check("ATM on deadline", "atm", "2026-12-15", "2026-12-20", 0, "on-time", 0);
+check("ATM twelve days ago", "atm", "2026-12-08", "2026-12-13", 7, "eligible", 700);
+check("IMPS recipient", "imps", "2026-12-18", "2026-12-19", 1, "eligible", 100, beneficiary);
+check("IMPS location unknown", "imps", "2026-12-18", "2026-12-19", 1, "uncertain", null,
+  { ...beneficiary, domestic: null });
 
 check("Papers on deadline", "papers", "2026-11-20", "2026-12-20", 0, "on-time", 0);
 check("Papers one day late", "papers", "2026-11-19", "2026-12-19", 1, "eligible", 5000);

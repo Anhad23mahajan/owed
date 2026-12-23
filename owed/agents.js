@@ -1,7 +1,7 @@
 import {Engine} from './runtime/engine.js';
 import {ActionRegistry} from './runtime/actions.js';
 import {setActionWindowPrompt} from './runtime/action-transport.js';
-import {fetchManifest, resolveUrl} from './runtime/remote.js';
+import {resolveUrl} from './runtime/remote.js';
 import {BANKS, CHECK, problem, validRecord} from './case-protocol.js';
 import {tidyCases} from './site-actions.js';
 
@@ -25,14 +25,41 @@ function sameHost(url, origin) {
   return url.hostname.replace(/\.$/, '') === new URL(origin).hostname.replace(/\.$/, '');
 }
 
-// A bank's manifest could point its network file or code bundle at another host
-// that no permission card named. Refuse that before anything is fetched from it.
-// This runs only after the visitor has allowed the bank.
-async function assertSameOrigin(peer) {
-  const {manifest, base} = await fetchManifest(peer.origin);
+// Check the exact manifest the runtime will use, before it fetches a network.
+function assertSameOrigin(base, manifest) {
   const files = [...(manifest.networks ?? []).map(n => n.hocon), manifest.coded_tools?.bundle];
-  if (files.some(file => file && new URL(resolveUrl(base, String(file))).origin !== peer.origin)) {
+  if (files.some(file => file && new URL(resolveUrl(base, String(file))).origin !== base)) {
     throw problem('UNAVAILABLE', 'Partner files must come from the partner site.');
+  }
+}
+
+// Runtime asset fetches do not take a signal. If one finishes late, stop at
+// the next boundary before fetching more files or opening a partner frame.
+class GuardedEngine extends Engine {
+  constructor(turn, route) {
+    super({originUrl: location.origin, ...route});
+    this.turn = turn;
+    this.loadingPeers = new Set();
+  }
+
+  checkLoading(base) {
+    this.turn.signal.throwIfAborted();
+    if (this.turn.cancelled || (base !== location.origin && !this.loadingPeers.has(base))) {
+      throw problem('UNAVAILABLE', 'This check has ended.');
+    }
+  }
+
+  async _compile(base, manifest, entry, options) {
+    this.checkLoading(base);
+    if (base !== location.origin) assertSameOrigin(base, manifest);
+    const result = await super._compile(base, manifest, entry, options);
+    this.checkLoading(base);
+    return result;
+  }
+
+  _loadPublishedLinks(base, network) {
+    this.checkLoading(base);
+    return super._loadPublishedLinks(base, network);
   }
 }
 
@@ -221,9 +248,9 @@ function storyClient(client, story) {
   return scoped;
 }
 
-export class StoryEngine extends Engine {
+export class StoryEngine extends GuardedEngine {
   constructor(story, route) {
-    super({originUrl: location.origin, ...route});
+    super(story, route);
     this.story = story;
     this.trace.addEventListener('event', ({detail: e}) => {
       if (e.kind === 'model_call' && e.httpStatus >= 400) story.httpStatus = e.httpStatus;
@@ -240,9 +267,9 @@ export class StoryEngine extends Engine {
   }
 }
 
-export class DeskEngine extends Engine {
+export class DeskEngine extends GuardedEngine {
   constructor(review, route) {
-    super({originUrl: location.origin, ...route});
+    super(review, route);
     this.review = review;
     this.actions = new CaseActions(review);
     // A fictional record never needs a login or a popup.
@@ -277,14 +304,15 @@ export class DeskEngine extends Engine {
   async resolveRemote(ref, chain, span, manifest, base) {
     const review = this.review;
     const peer = review.banks.find(b => ref === b.origin + '/demo_bank_' + b.bank);
-    if (review.signal.aborted || !peer || !review.approved.has(peer.bank) || base !== this.top.base) {
+    if (review.cancelled || review.signal.aborted || !peer || !review.approved.has(peer.bank) || base !== this.top.base) {
       throw problem('UNAVAILABLE', 'Partner is outside this check.');
     }
     // A stalled partner must leave time for the other bank in the same turn.
     let timer, abort;
+    this.loadingPeers.add(peer.origin);
     try {
       const session = await Promise.race([
-        assertSameOrigin(peer).then(() => super.resolveRemote(ref, chain, span, manifest, base)),
+        super.resolveRemote(ref, chain, span, manifest, base),
         new Promise((_, reject) => {
           abort = () => reject(problem('TIMEOUT', 'Partner took too long.'));
           timer = setTimeout(abort, 15000);
@@ -301,6 +329,7 @@ export class DeskEngine extends Engine {
       for (const kind of peer.cases) review.mark(kind, 'unavailable', code);
       throw problem(code, 'Partner could not be reached.');
     } finally {
+      this.loadingPeers.delete(peer.origin);
       clearTimeout(timer);
       review.signal.removeEventListener('abort', abort);
     }

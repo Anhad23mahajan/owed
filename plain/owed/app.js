@@ -20,7 +20,7 @@ const prompts = {
   transfer: ["Debit date", "Was the transfer debited without timely credit?", "Reversal or beneficiary credit date"],
   papers: ["Full repayment date", "Was the bank required to return the original property papers?", "Papers returned on"],
   card: ["Closure request date", "Did the issuer receive a valid closure request?", "Card closed on"],
-  report: ["Initial complaint date", "Was this an eligible correction of credit information beyond a score disagreement?", "Corrected report sent on"]
+  report: ["Initial complaint date", "Did you ask a lender or credit bureau to correct wrong credit information? Answer No for score or lending decisions alone, disputes under Section 18 of CICRA, or cases pending or decided by a court, consumer commission, tribunal or other forum.", "Corrected report sent on"]
 };
 const entries = [];
 

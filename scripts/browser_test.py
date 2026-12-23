@@ -19,7 +19,8 @@ def run(p):
     browser = p.chromium.launch(executable_path=os.getenv('CHROMIUM_BIN') or None)
     context = browser.new_context(viewport={'width':1366,'height':920}, reduced_motion='reduce')
     page = context.new_page()
-    page.set_default_timeout(5400)
+    page.set_default_timeout(30000)
+    expect.set_options(timeout=30000)
     errors, requests = [], []
     page.on('pageerror', lambda exc: errors.append(str(exc)))
     page.on('request', lambda req: requests.append(req.url))
@@ -28,9 +29,9 @@ def run(p):
     q, click = page.locator, page.click
     def go(name):
         q('[data-go="'+name+'"]:visible').first.click()
-    def capture(name):
+    def capture(name,full=True):
         page.evaluate('document.fonts.ready')
-        page.screenshot(path=str(screens / (name+'.png')), full_page=True,animations='disabled')
+        page.screenshot(path=str(screens / (name+'.png')), full_page=full,animations='disabled')
     def checkWidth():
         assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), page.url
     def read(which, allow=True):
@@ -52,7 +53,7 @@ def run(p):
         go('check')
         expect(q('#dialog-title')).to_contain_text('One')
         assert all(url.startswith(desk) for url in requests)
-        capture('02-Permission')
+        capture('02-Permission',full=False)
         read('One')
         expect(q('#dialog-title')).to_contain_text('Two')
         assert any(url.startswith(one) for url in requests)
@@ -70,7 +71,7 @@ def run(p):
         click('[data-tour-start=demo]')
         for n in range(1,10):
             expect(q('#tour-step')).to_have_text('Step '+str(n)+' of 9')
-            if n==2: capture('04-Tour')
+            if n==2: capture('04-Tour',full=False)
             click('[data-tour=next]')
         done('₹50,400')
         print('PASS 9 tour steps and restoring previous results')

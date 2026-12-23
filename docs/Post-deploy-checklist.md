@@ -14,7 +14,7 @@ $two  = "https://owed-bank-two.pages.dev"
 
 ## Step 1. The files are there and other websites may read them
 
-The sites have no "not found" page, so a missing file can come back as the home page with a normal answer. Check the kind of file as well as the number. Paste the whole block.
+All three sites include a top-level `404.html`. Check that a deliberately missing path such as `/missing-owed-check.json` returns HTTP 404 on each. For the real files, check both HTTP status and content type using the block below.
 
 ```powershell
 $ua = "owed-deploy-check"
@@ -123,15 +123,15 @@ Cloudflare can block some automatic tools that a browser would pass. The check a
 
 Use a new private window. Then repeat the main path on a phone.
 
-1. Open the desk. The page shows "Check bank delays", the two bank cards and an empty bill.
+1. Open the desk. Look for the two fictional banks, a pending bill and the main check button.
 2. Choose **Check what they owe me**. A card asks to allow Demo Bank One. Choose **Allow once**. A second card asks for Demo Bank Two. Choose **Allow once**.
 3. The total shows **₹50,400**, with two records checked.
 4. Choose **View breakdown** on each case. The rule, the deadline and the next step appear.
-5. Choose **Check again** and **Decline** for Bank Two. Only **₹400** remains. Decline both and no estimate appears.
+5. Choose **Check again**, allow Bank One and choose **Decline** for Bank Two. Only **₹400** remains. Run another check and decline both. No estimate appears.
 6. Open the gear (**Agent settings**). The fields appear. Close without typing a key.
 7. Open both bank pages. Each shows its fictional statement. **Run bank agent** says both records were verified.
 8. Open **RBI rules** and follow two of the source links.
-9. Under **My cases**, choose **Describe a delay** and type "The ATM took my money 12 days ago and gave me no cash". The device's reader suggests an ATM case. Answer Yes to both questions, choose "Still unresolved" and "None", then Save case. The bill shows ₹700.
+9. Under **My cases**, choose **Describe a delay** and type "The ATM took my money 12 days ago and gave me no cash". Choose **Review details**. The device’s reader suggests an ATM case. Answer Yes to both questions, choose "Still unresolved" and "None", then Save case. The bill shows ₹700.
 10. If you have a model key: add it in **Agent settings**, run a check, then **Describe a delay** again. Both should work, and **Activity** lists the agent steps. Reload afterwards to drop the key.
 
 ## Step 6. What a failing result usually means

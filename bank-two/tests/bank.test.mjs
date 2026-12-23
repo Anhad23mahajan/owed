@@ -91,6 +91,8 @@ for (const { kind, action, samples } of bank.sections) {
 test('BYOK refuses credential-bearing URLs, our own origins, insecure routers and empty keys', () => {
   for (const url of [
     scope.base, desk, 'https://owed-bank-one.pages.dev', 'https://owed-bank-two.pages.dev',
+    'https://bank.example./v1', desk + ':8443/v1', 'https://owed-bank-two.pages.dev./v1',
+    'https://worker.example.:8443/v1',
     'https://user:pass@example.com', 'https://example.com?key=v', 'http://example.com', funded.base_url
   ]) assert.throws(() => modelOptions({ ...config, url }, funded));
   assert.throws(() => modelOptions({ ...config, key: ' ' }, funded));
@@ -142,6 +144,15 @@ for (const [name, router, provider] of [
     }
   });
 }
+
+test('a cancelled lookup cannot send provider requests or verify a stale selection', async t => {
+  const calls = simulate(t, funded);
+  const check = new AbortController();
+  const pending = verifyStatement(selected, config, funded, check.signal);
+  check.abort();
+  assert.equal((await pending).success, false);
+  assert.ok(calls.every(call => !call.body && !call.auth));
+});
 
 test('a confident model response with no reads cannot verify a statement', async t => {
   simulate(t, funded, { skipActions: true });
