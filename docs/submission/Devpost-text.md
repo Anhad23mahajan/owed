@@ -58,6 +58,14 @@ The desk and the two demo banks implement the following parts of the organisersâ
 - **Security and privacy (section 5).** A record travels between sites as private context and stays out of the model's prompt. The desk counts a returned record only after checking its fields, types and dates.
 - **Checked (section 6).** On 23 December 2026 all three live sites passed the organisers' Stage 1 conformance check.
 
+### Security
+
+The desk asks before it contacts each bank. Bank records never go into the model's prompt, so text hidden in a record cannot give the model instructions. Each record is checked before it counts, and each bank answers only the Owed desk. Your key stays in the tab and goes only to the provider you choose.
+
+### Community contribution
+
+Owed and its two demo banks are listed in the organisers' directory of agentic websites, so other builders can find them. Our code, including the delay calculator and its dated tests, is public on GitHub under the MIT licence, so anyone can reuse it.
+
 ### Challenges we ran into
 
 Keeping private details out of the model's prompt was the hardest part. The runtime gives every tool in a round the same snapshot of private context, so loading, bank reads and calculating had to happen in separate rounds.
@@ -76,7 +84,7 @@ We learned how an agent network can pass information between sites without the m
 
 ### What's next for Owed
 
-Next, we would like to cover card, Aadhaar Pay and wallet failures, add lenders other than commercial banks and share the calculator and its test table.
+Next, we would like to cover card, Aadhaar Pay and wallet failures, add lenders other than commercial banks and turn the calculator and its test table into a small library of their own.
 
 ## Built with
 
@@ -147,6 +155,6 @@ The repository is public at https://github.com/Anhad23mahajan/owed.
 ## What was entered in the Devpost draft (17 December 2026)
 
 - Project name: Owed. Elevator pitch (Devpost allows 200 characters, not 60): "See what your bank may owe you when it is late. Owed adds up RBI delay compensation, asking each demo bank site for its record only when you say yes."
-- Project details: the story (the About sections above, including "How Owed follows the open agentic web specification", then "How to test it in two minutes", "Good to know" and "Third-party material"), the 11 Built with tags, six Try it out links (the desk, both banks, the desk's network file and manifest, and the public repository), the eight pictures in order with captions, and picture 1 as the thumbnail. The video link is empty, and Devpost requires it.
+- Project details: the story (the About sections above, including "How Owed follows the open agentic web specification" and, from 24 December, "Security" and "Community contribution", then "How to test it in two minutes", "Good to know" and "Third-party material"), the 11 Built with tags, six Try it out links (the desk, both banks, the desk's network file and manifest, and the public repository), the eight pictures in order with captions, and picture 1 as the thumbnail. The video link is empty, and Devpost requires it.
 - Additional info: public site https://owed-desk.pages.dev, picture 1 as the required screenshot, Demo Bank One as the additional service with both banks described, and the Cognizant, Mozilla or AWS employee box left unchecked.
 - Not entered: the video link, the Terms box and the Submit button.
